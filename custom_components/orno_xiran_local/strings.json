@@ -1,0 +1,115 @@
+{
+  "title": "ORNO XIRAN Local",
+  "config": {
+    "step": {
+      "user": {
+        "title": "ORNO XIRAN Local",
+        "description": "Choose how to obtain device credentials for a LAN connection.",
+        "menu_options": {
+          "account": "Get credentials from Tuya (once)",
+          "manual": "I already have device credentials"
+        }
+      },
+      "account": {
+        "title": "One-time Tuya login",
+        "description": "This step uses the internet. Your account password and session are not stored in the integration. Subsequent connections use device credentials only. EU is tested; other regions are experimental.",
+        "data": {
+          "email": "E-mail",
+          "password": "Account password",
+          "country_code": "Telephone country code (e.g. 48)",
+          "region": "Region (eu/us/cn/in)"
+        }
+      },
+      "device": {
+        "title": "Choose a doorphone",
+        "description": "Choose a device, or enter its Device ID if it is missing from the list.",
+        "data": {
+          "device_id": "Device ID"
+        }
+      },
+      "network": {
+        "title": "Local connection",
+        "description": "Setup checks for valid H.264 video. The P2P password differs from the Local Key and account password. Ring events, outgoing speech and unlocking are not implemented yet.",
+        "data": {
+          "name": "Name",
+          "host": "Device IPv4 address or hostname",
+          "audio": "Receive audio"
+        }
+      },
+      "manual": {
+        "title": "Device credentials",
+        "description": "This mode makes no cloud calls. Enter credentials for this device; the P2P password is a separate transport password, not your account password.",
+        "data": {
+          "name": "Name",
+          "host": "Device IPv4 address or hostname",
+          "audio": "Receive audio",
+          "device_id": "Device ID",
+          "local_key": "Local key",
+          "p2p_password": "P2P password",
+          "uid": "Tuya user ID (UID)",
+          "protocol": "Local protocol version"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure local connection",
+        "description": "Leave credential fields blank to retain existing values. Re-pairing a device can change its credentials.",
+        "data": {
+          "name": "Name",
+          "host": "Device IPv4 address or hostname",
+          "audio": "Receive audio",
+          "device_id": "Device ID",
+          "local_key": "Local key",
+          "p2p_password": "P2P password",
+          "uid": "Tuya user ID (UID)",
+          "protocol": "Local protocol version"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect. Check the device IP, LAN access, account region and credentials.",
+      "invalid_auth": "Tuya rejected the login or session. Check your account and region.",
+      "mfa_required": "This account requires additional verification. Use manual device credentials.",
+      "unsupported_region": "This region is not supported.",
+      "unsupported_api": "This provisioning operation is not supported.",
+      "missing_credentials": "Tuya did not return the required local key and P2P password for this device.",
+      "wrong_device": "These credentials belong to a different device.",
+      "invalid_host": "Enter a private IPv4 address or a hostname resolving to one.",
+      "invalid_credentials": "The local key must contain 16 bytes; P2P password and user ID are required.",
+      "unsupported_platform": "This release supports Linux amd64 and arm64 only.",
+      "binary_missing": "The packaged bridge is missing. Reinstall the release ZIP through HACS.",
+      "binary_checksum": "The bridge checksum is invalid. Reinstall the release ZIP through HACS.",
+      "no_video": "The device did not provide valid H.264 video. Check the IP, keys, user ID and protocol version."
+    },
+    "abort": {
+      "already_configured": "This device is already configured.",
+      "reconfigure_successful": "Reconfiguration successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Audio reception",
+        "data": {
+          "audio": "Receive audio"
+        }
+      }
+    }
+  },
+  "entity": {
+    "camera": {
+      "camera": {
+        "name": "Live view"
+      }
+    },
+    "binary_sensor": {
+      "connection": {
+        "name": "Connection"
+      }
+    },
+    "sensor": {
+      "resolution": {
+        "name": "Resolution"
+      }
+    }
+  }
+}

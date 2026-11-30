@@ -1,0 +1,68 @@
+# ORNO XIRAN Local — instrukcja
+
+Integracja Home Assistant do lokalnego odbioru obrazu i dźwięku z domofonu
+ORNO XIRAN. Instaluje się przez **HACS jako integrację**. Nie wymaga osobnego
+dodatku Supervisor ani zewnętrznego go2rtc.
+
+To pierwsza wersja eksperymentalna, przetestowana na jednym OR-VID-MA-1079/B.
+Działają lokalny obraz H.264, odbiór audio oraz encje połączenia i rozdzielczości.
+**Nie ma jeszcze zdarzeń naciśnięcia dzwonka, mówienia do bramki ani otwierania furtki.**
+Nie potwierdzono też działania po ponownym uruchomieniu urządzenia bez internetu.
+
+## Instalacja
+
+Wymagany jest HA 2026.10.4 lub nowszy na Linux amd64 lub arm64.
+Monitor musi być dostępny z HA po prywatnym adresie IPv4: TCP 6668 i ruch UDP
+między tymi urządzeniami. Wykrywanie IP korzysta dodatkowo z UDP 6666/6667.
+
+1. Wejdź w **HACS → ⋮ → Repozytoria niestandardowe**.
+2. Dodaj `https://github.com/michalmie/ha-orno-xiran-local`, typ **Integracja**.
+3. Zainstaluj **ORNO XIRAN Local** i uruchom ponownie HA.
+4. Wybierz **Ustawienia → Urządzenia i usługi → Dodaj integrację → ORNO XIRAN Local**.
+
+HACS pobiera paczkę wydania `orno_xiran_local.zip`, zawierającą gotowe programy
+dla obu architektur. Zwykły plik ZIP z kodem źródłowym nie zawiera tych programów.
+Przy ręcznej instalacji rozpakuj paczkę wydania do
+`/config/custom_components/orno_xiran_local/` i uruchom ponownie HA.
+
+## Konfiguracja
+
+Kreator oferuje dwa sposoby konfiguracji:
+
+- **Pobierz klucze z konta Tuya:** jednorazowe logowanie, wybór urządzenia i adresu
+  w LAN. Hasło konta, ciasteczka oraz sesja pozostają tylko w pamięci podczas
+  konfiguracji. Region EU jest przetestowany; inne regiony są eksperymentalne.
+- **Mam już klucze urządzenia:** podaj Device ID, Local Key, hasło P2P i UID konta.
+  Ten tryb nie wykonuje zapytań do chmury. Dla przetestowanego XIRAN użyj protokołu 3.3.
+
+**Hasło P2P różni się od Local Key oraz hasła konta Tuya.** Sam Local Key nie wystarczy.
+Przed zapisaniem konfiguracji integracja sprawdza rzeczywisty odbiór obrazu H.264.
+Jeśli IP nie zostanie wykryte, wpisz je ręcznie. Zalecana jest rezerwacja adresu w DHCP.
+Przy zmianie IP wybierz **Zmień konfigurację**. Puste pola kluczy zachowają dotychczasowe
+wartości. Opcje integracji pozwalają wyłączyć odbiór audio.
+
+Dodaj utworzoną kamerę do standardowej karty kamery HA. Odtwarzanie audio zależy
+od przeglądarki i odtwarzacza strumienia w HA. Integracja utrzymuje połączenie także
+bez otwartego podglądu; sama nie zapisuje nagrań. Pobiera zdjęcie na żądanie HA.
+
+## Tryb lokalny i ograniczenia
+
+Po pobraniu kluczy odbiornik używa wyłącznie prywatnego adresu urządzenia. Nie
+łączy się z API Tuya i nie korzysta z przekaźnika chmurowego. Strumień RTSP jest
+dostępny tylko wewnątrz HA przez losowy adres na interfejsie loopback.
+Programy odbiornika są częścią wydania, bez pobierania przy uruchomieniu.
+
+Przeprowadzone testy potwierdzają lokalny transport przy włączonym dostępie
+urządzenia do internetu. Pełny test z blokadą WAN po restarcie monitora, trwałość
+kluczy, lokalne zdarzenia dzwonka i mówienie pozostają do sprawdzenia lub wdrożenia.
+Obecna wersja nie zastąpi automatyzacji powiadomień o naciśnięciu przycisku.
+
+Klucze urządzenia są zapisywane w standardowej konfiguracji HA. Chroń konfigurację
+i kopie zapasowe. Diagnostyka tej integracji nie zawiera kluczy, IP, Device ID ani
+adresu strumienia.
+
+Usunięcie wpisu integracji zatrzymuje jej odbiornik. Następnie możesz usunąć kod
+w HACS i uruchomić ponownie HA. Nie powoduje to resetu ani rozparowania domofonu.
+
+Instrukcje tworzenia wydania i publikacji: [CONTRIBUTING.md](../CONTRIBUTING.md).
+Pełna dokumentacja i informacje o licencjach: [README.md](../README.md).

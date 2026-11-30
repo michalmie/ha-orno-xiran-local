@@ -1,0 +1,200 @@
+"""UI-only setup, one-time Tuya provisioning or fully manual device credentials."""
+
+from __future__ import annotations
+
+import voluptuous as vol
+from homeassistant import config_entries
+from homeassistant.const import CONF_EMAIL, CONF_HOST, CONF_NAME, CONF_PASSWORD
+from homeassistant.core import callback
+from homeassistant.helpers import selector
+
+from .cloud import ProvisioningError, async_get_credentials, async_login_and_list
+from .const import (
+    CONF_AUDIO,
+    CONF_COUNTRY_CODE,
+    CONF_DEVICE_ID,
+    CONF_LOCAL_KEY,
+    CONF_P2P_PASSWORD,
+    CONF_PROTOCOL,
+    CONF_REGION,
+    CONF_UID,
+    DEFAULT_AUDIO,
+    DEFAULT_PROTOCOL,
+    DOMAIN,
+    REGIONS,
+)
+from .discovery import async_discover_host
+from .runtime import BridgeError, async_validate_credentials
+
+_PASSWORD = selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD))
+
+
+def _network_schema(defaults: dict, *, credentials: bool = False, editing: bool = False) -> vol.Schema:
+    fields = {
+        vol.Required(CONF_NAME, default=defaults.get(CONF_NAME, "ORNO XIRAN")): str,
+        vol.Required(CONF_HOST, default=defaults.get(CONF_HOST, "")): str,
+        vol.Required(CONF_AUDIO, default=defaults.get(CONF_AUDIO, DEFAULT_AUDIO)): bool,
+    }
+    if credentials:
+        required = vol.Optional if editing else vol.Required
+        fields.update(
+            {
+                vol.Required(CONF_DEVICE_ID, default=defaults.get(CONF_DEVICE_ID, "")): str,
+                required(CONF_LOCAL_KEY): _PASSWORD,
+                required(CONF_P2P_PASSWORD): _PASSWORD,
+                required(CONF_UID): str,
+                vol.Required(CONF_PROTOCOL, default=defaults.get(CONF_PROTOCOL, DEFAULT_PROTOCOL)): vol.In(
+                    ["3.3", "3.4", "3.5"]
+                ),
+            }
+        )
+    return vol.Schema(fields)
+
+
+class XiranConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+    VERSION = 1
+    MINOR_VERSION = 1
+
+    def __init__(self) -> None:
+        self._account = None
+        self._candidates = []
+        self._prepared: dict = {}
+
+    async def async_step_user(self, user_input=None):
+        return self.async_show_menu(step_id="user", menu_options=["account", "manual"])
+
+    async def async_step_account(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            try:
+                self._account, self._candidates = await async_login_and_list(
+                    user_input[CONF_EMAIL],
+                    user_input[CONF_PASSWORD],
+                    user_input[CONF_COUNTRY_CODE],
+                    user_input[CONF_REGION],
+                )
+                # Neither email nor account password is kept on the flow or entry.
+                return await self.async_step_device()
+            except ProvisioningError as error:
+                errors["base"] = error.reason
+        return self.async_show_form(
+            step_id="account",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_EMAIL): selector.TextSelector(
+                        selector.TextSelectorConfig(type=selector.TextSelectorType.EMAIL)
+                    ),
+                    vol.Required(CONF_PASSWORD): _PASSWORD,
+                    vol.Required(CONF_COUNTRY_CODE, default="48"): str,
+                    vol.Required(CONF_REGION, default="eu"): vol.In(list(REGIONS)),
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_device(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            device_id = user_input[CONF_DEVICE_ID].strip()
+            await self.async_set_unique_id(device_id)
+            self._abort_if_unique_id_configured()
+            try:
+                self._prepared = await async_get_credentials(self._account, device_id)
+                self._account = None
+                self._prepared[CONF_PROTOCOL] = DEFAULT_PROTOCOL
+                self._prepared[CONF_NAME] = next(
+                    (d.name for d in self._candidates if d.device_id == device_id), "ORNO XIRAN"
+                )
+                host = await async_discover_host(device_id)
+                if host:
+                    self._prepared[CONF_HOST] = host
+                return await self.async_step_network()
+            except ProvisioningError as error:
+                errors["base"] = error.reason
+        choices = [selector.SelectOptionDict(value=d.device_id, label=d.name) for d in self._candidates]
+        return self.async_show_form(
+            step_id="device",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_DEVICE_ID): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=choices,
+                            custom_value=True,
+                            mode=selector.SelectSelectorMode.DROPDOWN,
+                        )
+                    ),
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_network(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            data = {**self._prepared, **user_input}
+            try:
+                data = await async_validate_credentials(self.hass, data)
+                return self.async_create_entry(title=data[CONF_NAME], data=data)
+            except BridgeError as error:
+                errors["base"] = error.reason
+        return self.async_show_form(step_id="network", data_schema=_network_schema(self._prepared), errors=errors)
+
+    async def async_step_manual(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            device_id = user_input[CONF_DEVICE_ID].strip()
+            await self.async_set_unique_id(device_id)
+            self._abort_if_unique_id_configured()
+            data = {**user_input, CONF_DEVICE_ID: device_id}
+            try:
+                data = await async_validate_credentials(self.hass, data)
+                return self.async_create_entry(title=data[CONF_NAME], data=data)
+            except BridgeError as error:
+                errors["base"] = error.reason
+        return self.async_show_form(step_id="manual", data_schema=_network_schema({}, credentials=True), errors=errors)
+
+    async def async_step_reconfigure(self, user_input=None):
+        entry = self._get_reconfigure_entry()
+        errors = {}
+        if user_input is not None:
+            data = dict(entry.data)
+            for key, value in user_input.items():
+                if value != "":
+                    data[key] = value
+            if data[CONF_DEVICE_ID] != entry.data[CONF_DEVICE_ID]:
+                errors["base"] = "wrong_device"
+            else:
+                try:
+                    data = await async_validate_credentials(self.hass, data)
+                    return self.async_update_reload_and_abort(entry, data_updates=data)
+                except BridgeError as error:
+                    errors["base"] = error.reason
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=_network_schema(dict(entry.data), credentials=True, editing=True),
+            errors=errors,
+        )
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return XiranOptionsFlow()
+
+
+class XiranOptionsFlow(config_entries.OptionsFlow):
+    async def async_step_init(self, user_input=None):
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_AUDIO,
+                        default=self.config_entry.options.get(
+                            CONF_AUDIO, self.config_entry.data.get(CONF_AUDIO, DEFAULT_AUDIO)
+                        ),
+                    ): bool,
+                }
+            ),
+        )

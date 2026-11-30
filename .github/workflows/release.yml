@@ -1,0 +1,53 @@
+name: Prepare draft release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version matching manifest.json, e.g. 0.1.0'
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: bridge/go.mod
+          cache-dependency-path: bridge/go.sum
+      - name: Validate release version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          version = os.environ['REQUESTED_VERSION']
+          assert re.fullmatch(r'\d+\.\d+\.\d+(?:b\d+)?', version)
+          assert version == json.load(open('custom_components/orno_xiran_local/manifest.json'))['version']
+          PY
+      - run: uv sync --frozen
+      - run: uv run ruff check custom_components tests scripts
+      - run: uv run ruff format --check custom_components tests scripts
+      - run: uv run pytest -q
+      - run: go test -race ./...
+        working-directory: bridge
+      - run: go vet ./...
+        working-directory: bridge
+      - run: go mod download
+        working-directory: bridge
+      - run: python3 scripts/build.py
+      - run: python3 scripts/collect_licenses.py
+      - run: python3 scripts/package.py
+      - name: Create reviewable draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          gh release create "v$RELEASE_VERSION" dist/orno_xiran_local.zip dist/SHA256SUMS \
+            --draft --target "$GITHUB_SHA" --title "ORNO XIRAN Local $RELEASE_VERSION" \
+            --notes-file CHANGELOG.md

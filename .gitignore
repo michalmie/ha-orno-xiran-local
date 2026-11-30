@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+custom_components/orno_xiran_local/bin/
+custom_components/orno_xiran_local/checksums.json
+custom_components/orno_xiran_local/licenses/
+custom_components/orno_xiran_local/LICENSE
+custom_components/orno_xiran_local/THIRD_PARTY.md
+bridge/xiran-bridge*
+bridge/modules.json
+*.private.json
+.env

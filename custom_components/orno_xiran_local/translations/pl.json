@@ -1,0 +1,115 @@
+{
+  "title": "ORNO XIRAN Local",
+  "config": {
+    "step": {
+      "user": {
+        "title": "ORNO XIRAN Local",
+        "description": "Wybierz sposób uzyskania kluczy do połączenia w sieci LAN.",
+        "menu_options": {
+          "account": "Pobierz klucze z konta Tuya (jednorazowo)",
+          "manual": "Mam już klucze urządzenia"
+        }
+      },
+      "account": {
+        "title": "Jednorazowe logowanie do Tuya",
+        "description": "Ten krok korzysta z internetu. Hasło konta i sesja nie są zapisywane w integracji. Później połączenie używa wyłącznie kluczy urządzenia. Region EU jest przetestowany; pozostałe są eksperymentalne.",
+        "data": {
+          "email": "E-mail",
+          "password": "Hasło konta",
+          "country_code": "Kod kraju telefonu (np. 48)",
+          "region": "Region (eu/us/cn/in)"
+        }
+      },
+      "device": {
+        "title": "Wybierz domofon",
+        "description": "Wybierz urządzenie lub wpisz jego Device ID, jeśli nie ma go na liście.",
+        "data": {
+          "device_id": "Identyfikator urządzenia (Device ID)"
+        }
+      },
+      "network": {
+        "title": "Połączenie lokalne",
+        "description": "Sprawdzimy odbiór obrazu H.264. Hasło P2P różni się od Local Key i hasła konta. Integracja nie obsługuje jeszcze zdarzeń dzwonka, mówienia ani otwierania furtki.",
+        "data": {
+          "name": "Nazwa",
+          "host": "Adres IPv4 lub nazwa hosta urządzenia",
+          "audio": "Odbieraj dźwięk"
+        }
+      },
+      "manual": {
+        "title": "Klucze urządzenia",
+        "description": "Ten tryb nie łączy się z chmurą. Podaj klucze tego urządzenia; hasło P2P jest osobnym hasłem transportu, a nie hasłem konta.",
+        "data": {
+          "name": "Nazwa",
+          "host": "Adres IPv4 lub nazwa hosta urządzenia",
+          "audio": "Odbieraj dźwięk",
+          "device_id": "Identyfikator urządzenia (Device ID)",
+          "local_key": "Klucz lokalny (Local Key)",
+          "p2p_password": "Hasło P2P",
+          "uid": "Identyfikator użytkownika Tuya (UID)",
+          "protocol": "Wersja protokołu lokalnego"
+        }
+      },
+      "reconfigure": {
+        "title": "Zmień połączenie lokalne",
+        "description": "Puste pola kluczy i UID zachowują dotychczasowe wartości. Ponowne parowanie urządzenia może zmienić klucze.",
+        "data": {
+          "name": "Nazwa",
+          "host": "Adres IPv4 lub nazwa hosta urządzenia",
+          "audio": "Odbieraj dźwięk",
+          "device_id": "Identyfikator urządzenia (Device ID)",
+          "local_key": "Klucz lokalny (Local Key)",
+          "p2p_password": "Hasło P2P",
+          "uid": "Identyfikator użytkownika Tuya (UID)",
+          "protocol": "Wersja protokołu lokalnego"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nie można się połączyć. Sprawdź adres IP, dostęp w sieci LAN, region konta i dane logowania.",
+      "invalid_auth": "Tuya odrzuciła logowanie lub sesję. Sprawdź konto i region.",
+      "mfa_required": "Konto wymaga dodatkowej weryfikacji. Użyj ręcznej konfiguracji z kluczami urządzenia.",
+      "unsupported_region": "Ten region nie jest obsługiwany.",
+      "unsupported_api": "Ta operacja konfiguracji nie jest obsługiwana.",
+      "missing_credentials": "Tuya nie zwróciła klucza lokalnego i hasła P2P dla tego urządzenia.",
+      "wrong_device": "Te klucze należą do innego urządzenia.",
+      "invalid_host": "Podaj prywatny adres IPv4 lub nazwę hosta wskazującą taki adres.",
+      "invalid_credentials": "Klucz lokalny musi mieć 16 bajtów. Hasło P2P i identyfikator użytkownika są wymagane.",
+      "unsupported_platform": "To wydanie obsługuje wyłącznie Linux amd64 i arm64.",
+      "binary_missing": "Brakuje programu odbiornika. Zainstaluj ponownie wydanie ZIP przez HACS.",
+      "binary_checksum": "Suma kontrolna odbiornika jest niepoprawna. Zainstaluj ponownie wydanie ZIP przez HACS.",
+      "no_video": "Urządzenie nie przesłało poprawnego obrazu H.264. Sprawdź IP, klucze, identyfikator użytkownika i wersję protokołu."
+    },
+    "abort": {
+      "already_configured": "To urządzenie jest już skonfigurowane.",
+      "reconfigure_successful": "Zapisano nową konfigurację."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Odbiór dźwięku",
+        "data": {
+          "audio": "Odbieraj dźwięk"
+        }
+      }
+    }
+  },
+  "entity": {
+    "camera": {
+      "camera": {
+        "name": "Podgląd"
+      }
+    },
+    "binary_sensor": {
+      "connection": {
+        "name": "Połączenie"
+      }
+    },
+    "sensor": {
+      "resolution": {
+        "name": "Rozdzielczość"
+      }
+    }
+  }
+}
