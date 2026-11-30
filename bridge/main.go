@@ -24,6 +24,7 @@ import (
 	"github.com/bluenviron/gortsplib/v5/pkg/description"
 	"github.com/bluenviron/gortsplib/v5/pkg/format"
 	"github.com/bluenviron/mediacommon/v2/pkg/codecs/h264"
+	"github.com/bluenviron/mediacommon/v2/pkg/codecs/mpeg4audio"
 	"github.com/pion/rtp"
 	"github.com/pion/rtp/codecs"
 
@@ -41,6 +42,7 @@ type config struct {
 	Protocol    string `json:"protocol"`
 	Token       string `json:"token"`
 	Audio       bool   `json:"audio"`
+	FFmpeg      string `json:"ffmpeg"`
 }
 
 func (c config) validate() error {
@@ -96,7 +98,7 @@ type mediaHandler struct {
 	ssrcVideo, ssrcAudio       uint32
 	nextPicture                bool
 	videoPackets, audioSamples uint64
-	downsampler                halfRateDownsampler
+	encoder                    *audioEncoder
 	payloader                  codecs.H264Payloader
 }
 
@@ -121,7 +123,7 @@ func (h *mediaHandler) reset() uint64 {
 	h.videoSeq, h.audioSeq, h.videoTS, h.audioTS = 0, 0, 0, 0
 	h.ssrcVideo, h.ssrcAudio = randomUint32(), randomUint32()
 	h.nextPicture = true
-	h.downsampler = halfRateDownsampler{}
+	h.encoder = nil
 	return h.generation
 }
 
@@ -142,7 +144,9 @@ func (h *mediaHandler) createStream() bool {
 		medias := []*description.Media{h.video}
 		if h.withAudio {
 			h.audio = &description.Media{Type: description.MediaTypeAudio, Formats: []format.Format{
-				&format.G711{PayloadTyp: 0, MULaw: true, SampleRate: 8000, ChannelCount: 1},
+				&format.MPEG4Audio{PayloadTyp: 97, Config: &mpeg4audio.Config{
+					Type: mpeg4audio.ObjectTypeAACLC, SampleRate: 16000, ChannelCount: 1,
+				}, SizeLength: 13, IndexLength: 3, IndexDeltaLength: 3},
 			}}
 			medias = append(medias, h.audio)
 		}
@@ -230,18 +234,25 @@ func (h *mediaHandler) onAudio(generation uint64, frame *lan.AudioFrame) {
 	if generation != h.generation {
 		return
 	}
-	samples := h.downsampler.process(pcm16LE(frame.Samples))
-	h.audioSamples += uint64(len(samples))
-	if h.stream == nil || !h.withAudio || len(samples) == 0 {
+	h.audioSamples += uint64(len(frame.Samples) / 2)
+	if h.encoder != nil {
+		h.encoder.write(frame.Samples)
+	}
+}
+
+func (h *mediaHandler) onAAC(generation uint64, raw []byte) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if generation != h.generation || h.stream == nil || !h.withAudio {
 		return
 	}
-	payload := encodeMuLaw(samples)
+	payload := aacRTPPayload(raw)
 	h.audioSeq++
 	_ = h.stream.WritePacketRTP(h.audio, &rtp.Packet{Header: rtp.Header{
-		Version: 2, PayloadType: 0, SequenceNumber: h.audioSeq,
+		Version: 2, PayloadType: 97, SequenceNumber: h.audioSeq, Marker: true,
 		Timestamp: h.audioTS, SSRC: h.ssrcAudio,
 	}, Payload: payload})
-	h.audioTS += uint32(len(payload))
+	h.audioTS += 1024
 }
 
 func (h *mediaHandler) describe(path string) (*base.Response, *gortsplib.ServerStream, error) {
@@ -272,6 +283,19 @@ func runSession(ctx context.Context, cfg config, h *mediaHandler, out *reporter,
 	ended := make(chan struct{}, 1)
 	life, cancel := context.WithCancel(ctx)
 	defer cancel()
+	var audioDone <-chan struct{}
+	if cfg.Audio && !probe {
+		encoder, err := startAudioEncoder(life, cfg.FFmpeg, func(raw []byte) { h.onAAC(generation, raw) })
+		if err != nil {
+			out.emit(map[string]any{"type": "error", "reason": "audio_encoder_failed"})
+			return false
+		}
+		defer encoder.close()
+		h.mu.Lock()
+		h.encoder = encoder
+		h.mu.Unlock()
+		audioDone = encoder.done
+	}
 	client := lan.NewClient(lan.ClientConfig{
 		IP: cfg.Host, DeviceID: cfg.DeviceID, LocalKey: cfg.LocalKey, Password: cfg.P2PPassword,
 		UID: cfg.UID, Version: protocol, Clarity: lan.ClarityHD, HandshakeTimeout: 12 * time.Second,
@@ -299,6 +323,9 @@ func runSession(ctx context.Context, cfg config, h *mediaHandler, out *reporter,
 		return false
 	case <-ctx.Done():
 		return false
+	case <-audioDone:
+		out.emit(map[string]any{"type": "error", "reason": "audio_encoder_failed"})
+		return false
 	}
 	status := h.snapshot()
 	status["type"] = "streaming"
@@ -309,6 +336,7 @@ func runSession(ctx context.Context, cfg config, h *mediaHandler, out *reporter,
 	select {
 	case <-ctx.Done():
 	case <-ended:
+	case <-audioDone:
 	}
 	out.emit(map[string]any{"type": "disconnected", "reason": "source_ended"})
 	return false

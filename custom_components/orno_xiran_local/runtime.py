@@ -12,6 +12,7 @@ import socket
 from contextlib import suppress
 from pathlib import Path
 
+from homeassistant.components.ffmpeg import get_ffmpeg_manager
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
@@ -211,7 +212,9 @@ class XiranRuntime:
                     stderr=asyncio.subprocess.DEVNULL,
                     limit=65536,
                 )
-                self._process.stdin.write((json.dumps(bridge_config(self.data, token=self._token)) + "\n").encode())
+                config = bridge_config(self.data, token=self._token)
+                config["ffmpeg"] = get_ffmpeg_manager(self.hass).binary
+                self._process.stdin.write((json.dumps(config) + "\n").encode())
                 await self._process.stdin.drain()
                 async for line in self._process.stdout:
                     if self._stopping:

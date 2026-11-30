@@ -9,8 +9,9 @@ configured LAN device. It supplies no cloud signaller or relay configuration.
 The vendored client supports Tuya protocol 3.3/3.4/3.5; only 3.3 has been verified
 on this XIRAN. H.264 dimensions come from a parsed SPS, because model-specific
 header fields proved unreliable. Native FU-A payloads are passed to RTP without
-double packetization. Incoming 16 kHz mono PCM is filtered and downsampled to
-8 kHz G.711 μ-law. Unsupported audio formats are not decoded.
+double packetization. Incoming 16 kHz mono PCM is encoded locally as AAC-LC using
+the existing HA FFmpeg binary, so HA's HLS player can retain the audio track.
+No FFmpeg binary is redistributed. Unsupported input audio formats are not decoded.
 
 The sidecar binds an ephemeral RTSP port on `127.0.0.1`, requires an unguessable
 path token and receives credentials on stdin. Stdin closure or SIGTERM stops it.
@@ -24,7 +25,7 @@ uses its built-in ffmpeg/stream integrations for snapshots and playback.
 - One-time EU Tuya login, device selection and credential retrieval.
 - Fresh sessions from cached credentials without runtime cloud API calls.
 - The public bridge's credential probe received valid SPS/PPS.
-- ffprobe identified H.264 and G.711 μ-law tracks; ffmpeg decoded 30 live frames.
+- ffprobe identified H.264 and AAC-LC tracks; ffmpeg decoded 30 live frames.
 - Stream dimensions depend on the device's current mode; the new bridge test
   reported 1280×720. Do not assume a fixed resolution.
 - Sidecar process exit verified on parent stdin closure.

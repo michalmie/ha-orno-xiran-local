@@ -14,7 +14,7 @@ Other Tuya doorphones and firmware versions are not confirmed compatible.
 | Feature | Status |
 | --- | --- |
 | Local H.264 camera, snapshots and HA streaming | Implemented; live video decode verified |
-| Incoming audio | Implemented: PCM 16 kHz to G.711 μ-law 8 kHz; transport verified |
+| Incoming audio | Implemented: PCM 16 kHz to AAC-LC through local FFmpeg |
 | One-time Tuya credential retrieval | Implemented; EU account verified |
 | Manual credentials with no cloud requests | Implemented |
 | Connection and resolution entities | Implemented |
@@ -111,7 +111,7 @@ unpair the monitor from Tuya. Existing Tuya/WebRTC integrations are separate.
 ## Development, credits and license
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for builds, tests and publishing a release.
-The source is MIT licensed. The native transport and audio conversion derive from
+The source is MIT licensed. The native transport derives from
 [thekoma/aventproxy](https://github.com/thekoma/aventproxy), with work credited there
 to LeonardPitzu. Public Tuya Smart signing information comes from
 [blakadder/tuya-uncover](https://github.com/blakadder/tuya-uncover) and

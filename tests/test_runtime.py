@@ -4,7 +4,7 @@ import asyncio
 import hashlib
 import json
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
@@ -115,6 +115,7 @@ async def test_process_uses_stdin_and_stops_on_unload(hass, credentials):
             "custom_components.orno_xiran_local.runtime.async_resolve_host", AsyncMock(return_value=credentials["host"])
         ),
         patch("asyncio.create_subprocess_exec", AsyncMock(return_value=process)) as spawn,
+        patch("custom_components.orno_xiran_local.runtime.get_ffmpeg_manager", return_value=Mock(binary="ffmpeg")),
     ):
         await runtime.async_start()
         assert runtime.available

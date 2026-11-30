@@ -1,6 +1,6 @@
 # Third-party notices
 
-`bridge/internal/lan/` and the audio conversion in `bridge/g711.go` derive from
+`bridge/internal/lan/` derives from
 [thekoma/aventproxy](https://github.com/thekoma/aventproxy), MIT, copyright (c) 2026
 thekoma, including work attributed upstream to LeonardPitzu. The original license
 is kept at `bridge/internal/lan/LICENSE` and shipped as `licenses/aventproxy-LICENSE`.
