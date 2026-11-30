@@ -116,8 +116,12 @@
     "event": {
       "doorbell": {
         "name": "Doorbell",
-        "event_types": {
-          "ring": "Doorbell pressed"
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Doorbell pressed"
+            }
+          }
         }
       }
     },
