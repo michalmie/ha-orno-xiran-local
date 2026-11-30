@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0b1 — 2026-11-30
+
+- Add a native HA doorbell event entity using read-only local DP 154 reports.
+- Keep event listening separate from on-demand video, without opening a preview.
+- Add opt-in local opening via the verified DP 148 accessory-lock command.
+- Send opening commands once and report uncertain delivery without retrying.
+- Add command guards and HA/Go tests; opening remains disabled by default.
+
+Beta limits: physical ring correlation, relay actuation and WAN-blocked validation
+are pending. Native microphone transmission needs an original-app capture and is
+not included. Existing Tuya opening controls remain available.
+
 ## 0.1.1 — 2026-11-30
 
 - Connect to the monitor only when a live viewer or snapshot requests media.

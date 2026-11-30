@@ -31,7 +31,7 @@ import (
 	"github.com/michalmie/ha-orno-xiran-local/bridge/internal/lan"
 )
 
-var version = "0.1.1"
+var version = "0.2.0b1"
 
 type config struct {
 	Host        string `json:"host"`
@@ -43,6 +43,8 @@ type config struct {
 	Token       string `json:"token"`
 	Audio       bool   `json:"audio"`
 	FFmpeg      string `json:"ffmpeg"`
+	Events      bool   `json:"events"`
+	Unlock      bool   `json:"unlock"`
 }
 
 func (c config) validate() error {
@@ -133,8 +135,10 @@ func (h *mediaHandler) reset() uint64 {
 
 // Caller holds h.mu.
 func (h *mediaHandler) notifyMedia() {
-	if h.mediaChanged!=nil { close(h.mediaChanged) }
-	h.mediaChanged=make(chan struct{})
+	if h.mediaChanged != nil {
+		close(h.mediaChanged)
+	}
+	h.mediaChanged = make(chan struct{})
 }
 
 func (h *mediaHandler) snapshot() map[string]any {
@@ -279,27 +283,41 @@ func (h *mediaHandler) describe(path string) (*base.Response, *gortsplib.ServerS
 }
 
 func (h *mediaHandler) OnDescribe(ctx *gortsplib.ServerHandlerOnDescribeCtx) (*base.Response, *gortsplib.ServerStream, error) {
-	return h.waitDescription(ctx.Conn,ctx.Path)
+	return h.waitDescription(ctx.Conn, ctx.Path)
 }
 func (h *mediaHandler) OnSetup(ctx *gortsplib.ServerHandlerOnSetupCtx) (*base.Response, *gortsplib.ServerStream, error) {
-	return h.waitDescription(ctx.Conn,ctx.Path)
+	return h.waitDescription(ctx.Conn, ctx.Path)
 }
-func (h *mediaHandler) OnConnClose(ctx *gortsplib.ServerHandlerOnConnCloseCtx) { h.demand.remove(ctx.Conn) }
-func (h *mediaHandler) OnSessionOpen(ctx *gortsplib.ServerHandlerOnSessionOpenCtx) { h.demand.openSession(ctx.Session,ctx.Conn) }
-func (h *mediaHandler) OnSessionClose(ctx *gortsplib.ServerHandlerOnSessionCloseCtx) { h.demand.closeSession(ctx.Session) }
+func (h *mediaHandler) OnConnClose(ctx *gortsplib.ServerHandlerOnConnCloseCtx) {
+	h.demand.remove(ctx.Conn)
+}
+func (h *mediaHandler) OnSessionOpen(ctx *gortsplib.ServerHandlerOnSessionOpenCtx) {
+	h.demand.openSession(ctx.Session, ctx.Conn)
+}
+func (h *mediaHandler) OnSessionClose(ctx *gortsplib.ServerHandlerOnSessionCloseCtx) {
+	h.demand.closeSession(ctx.Session)
+}
 
-func (h *mediaHandler) waitDescription(conn *gortsplib.ServerConn,path string) (*base.Response,*gortsplib.ServerStream,error) {
-	if strings.Trim(path,"/")!=h.token { return &base.Response{StatusCode:base.StatusNotFound},nil,nil }
+func (h *mediaHandler) waitDescription(conn *gortsplib.ServerConn, path string) (*base.Response, *gortsplib.ServerStream, error) {
+	if strings.Trim(path, "/") != h.token {
+		return &base.Response{StatusCode: base.StatusNotFound}, nil, nil
+	}
 	h.demand.require(conn)
-	timer:=time.NewTimer(30*time.Second)
+	timer := time.NewTimer(30 * time.Second)
 	defer timer.Stop()
 	for {
-		h.mu.Lock();stream,changed:=h.stream,h.mediaChanged;h.mu.Unlock()
-		if stream!=nil { return &base.Response{StatusCode:base.StatusOK},stream,nil }
+		h.mu.Lock()
+		stream, changed := h.stream, h.mediaChanged
+		h.mu.Unlock()
+		if stream != nil {
+			return &base.Response{StatusCode: base.StatusOK}, stream, nil
+		}
 		select {
 		case <-changed:
-		case <-timer.C:return &base.Response{StatusCode:base.StatusServiceUnavailable},nil,nil
-		case <-h.life.Done():return &base.Response{StatusCode:base.StatusServiceUnavailable},nil,nil
+		case <-timer.C:
+			return &base.Response{StatusCode: base.StatusServiceUnavailable}, nil, nil
+		case <-h.life.Done():
+			return &base.Response{StatusCode: base.StatusServiceUnavailable}, nil, nil
 		}
 	}
 }
@@ -382,15 +400,15 @@ func main() {
 	}
 	out := &reporter{}
 	var cfg config
-	input := bufio.NewReader(io.LimitReader(os.Stdin, 65536))
-	line, err := input.ReadBytes('\n')
+	input := bufio.NewReaderSize(os.Stdin, 65536)
+	line, err := input.ReadSlice('\n')
 	if (err != nil && err != io.EOF) || json.Unmarshal(line, &cfg) != nil || cfg.validate() != nil {
 		out.emit(map[string]any{"type": "error", "reason": "invalid_configuration"})
 		os.Exit(2)
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	h := &mediaHandler{token: cfg.Token, withAudio: cfg.Audio, probe: *probe,life:ctx,demand:newDemand(),mediaChanged:make(chan struct{})}
+	h := &mediaHandler{token: cfg.Token, withAudio: cfg.Audio, probe: *probe, life: ctx, demand: newDemand(), mediaChanged: make(chan struct{})}
 	if *probe {
 		ctx, stop := context.WithTimeout(ctx, 25*time.Second)
 		defer stop()
@@ -400,9 +418,9 @@ func main() {
 		return
 	}
 	// Closing the parent's stdin ends the sidecar; it cannot outlive HA.
-	go func() { _, _ = io.Copy(io.Discard, input); cancel() }()
+	go readCommands(ctx, cfg, input, out, cancel)
 	var listener net.Listener
-	h.server = &gortsplib.Server{Handler: h, RTSPAddress: "127.0.0.1:0",ReadTimeout:35*time.Second,WriteTimeout:35*time.Second,
+	h.server = &gortsplib.Server{Handler: h, RTSPAddress: "127.0.0.1:0", ReadTimeout: 35 * time.Second, WriteTimeout: 35 * time.Second,
 		Listen: func(network, address string) (net.Listener, error) {
 			ln, err := net.Listen(network, address)
 			listener = ln
@@ -415,6 +433,9 @@ func main() {
 	}
 	defer h.server.Close()
 	out.emit(map[string]any{"type": "ready", "port": listener.Addr().(*net.TCPAddr).Port, "version": version})
+	if cfg.Events {
+		go monitorEvents(ctx, cfg, out)
+	}
 	go func() {
 		ticker := time.NewTicker(10 * time.Second)
 		defer ticker.Stop()
@@ -427,8 +448,8 @@ func main() {
 			}
 		}
 	}()
-	serveOnDemand(ctx,h.demand,5*time.Second,func(life context.Context){runSession(life,cfg,h,out,false)},func(){
+	serveOnDemand(ctx, h.demand, 5*time.Second, func(life context.Context) { runSession(life, cfg, h, out, false) }, func() {
 		h.reset()
-		out.emit(map[string]any{"type":"standby"})
+		out.emit(map[string]any{"type": "standby"})
 	})
 }

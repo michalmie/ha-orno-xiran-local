@@ -18,9 +18,9 @@ Other Tuya doorphones and firmware versions are not confirmed compatible.
 | One-time Tuya credential retrieval | Implemented; EU account verified |
 | Manual credentials with no cloud requests | Implemented |
 | Connection and resolution entities | Implemented |
-| Ring button events | Not implemented |
+| Local doorbell events | Beta: native HA event from LAN DP 154 reports |
 | Microphone / outgoing speech | Not implemented |
-| Door or gate unlocking | Not implemented |
+| Local door or gate opening | Beta, opt-in: DP 148; physical verification pending |
 | Restarting the device with its WAN access blocked | Not yet verified |
 
 ## Requirements
@@ -70,7 +70,9 @@ after an address change; blank credential fields retain the existing keys.
 Re-pairing or resetting the monitor can invalidate those keys. **Configure** lets
 you enable or disable incoming audio.
 
-The integration creates a camera, a connection binary sensor and a resolution sensor.
+The integration creates a camera, a connection binary sensor, a resolution sensor
+and a local doorbell event entity. The event type is `ring`; its attributes do not
+include the image URL or raw device payload.
 Add the camera to a standard HA camera card. Incoming audio playback depends on
 the browser and HA's stream player. The camera connects on demand for live playback
 or a requested snapshot. Five seconds after the last RTSP consumer disconnects,
@@ -78,6 +80,28 @@ it releases the monitor. HA can keep its stream open for about 30 seconds after
 you leave the player. Disable camera stream preloading to allow standby. The
 connection sensor is off during standby; the camera remains available to open.
 Video is streamed, not recorded by this integration.
+
+## Local doorbell and opening (0.2 beta)
+
+A separate read-only LAN connection listens for doorbell-picture reports on DP 154.
+It remains connected while video is in standby and sends no preview/talk commands.
+Device-clock skew does not suppress events, and repeated images are deduplicated.
+The local reports were observed on this XIRAN; a coordinated physical button test
+and operation with the monitor's WAN blocked remain pending.
+
+**Local opening is disabled by default.** Enabling it in Configure creates an
+**Open door locally** button. It sends a single DP 148 `true` write over LAN,
+matching the owner's existing Tuya opening rule and the documented `accessory_lock`
+function. Only protocol 3.3 is supported for this command. No command is sent
+on startup, reconnect, polling or shutdown; uncertain delivery is never retried.
+No lock-position state is invented. Use a dashboard confirmation when placing
+the button on a dashboard. Leave it disabled until an owner can verify the gate;
+the physical relay has not been actuated during development. Existing configured
+HA/Tuya opening actions are not automatically replaced by this beta.
+
+Two-way speech is still pending: the native speaker control is known, but the
+outgoing KCP audio framing/channel must be captured from the original app before
+a microphone control can be implemented and validated.
 
 ## What “local” means here
 
@@ -89,8 +113,8 @@ Binary files are included in the release; there are no runtime binary downloads.
 This does **not** establish that the device itself is independent of Tuya. Tests
 so far ran with the device's internet connection enabled. Operation after a device
 power cycle with WAN blocked, long-term credential validity, ring events and
-outgoing speech remain unverified. Do not replace an existing doorbell automation
-with this integration expecting offline ring notifications.
+outgoing speech remain unverified. Keep existing notifications until the local ring entity has been verified
+with the physical button on your own firmware.
 
 Home Assistant stores the required device credentials in its normal configuration
 entry storage; protect your HA configuration and backups accordingly. Downloaded
@@ -105,7 +129,9 @@ keys, device ID, IP address or stream token.
   source archive. Check that your HA architecture is supported.
 - **No discovered IP:** discovery is optional. Enter the DHCP address manually;
   discovery does not cross VLAN boundaries.
-- **No ring entity or microphone button:** these features are not included in this release.
+- **Ring unavailable:** the local event listener has not connected yet.
+- **No opening button:** local opening is disabled by default; enable it only for a supervised test.
+- **No microphone button:** native outgoing audio still needs an original-app capture.
 
 Delete the entry in **Devices & services** to stop its local bridge. Remove the
 repository in HACS and restart HA to uninstall the code. This does not reset or

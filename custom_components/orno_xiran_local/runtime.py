@@ -14,15 +14,18 @@ from pathlib import Path
 
 from homeassistant.components.ffmpeg import get_ffmpeg_manager
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import (
     CONF_AUDIO,
     CONF_DEVICE_ID,
     CONF_LOCAL_KEY,
+    CONF_LOCAL_UNLOCK,
     CONF_P2P_PASSWORD,
     CONF_PROTOCOL,
     CONF_UID,
+    SIGNAL_RING,
     SIGNAL_UPDATED,
 )
 
@@ -81,7 +84,12 @@ def bridge_config(data: dict, *, token: str | None = None) -> dict:
             CONF_UID,
             CONF_PROTOCOL,
         )
-    } | {"token": token or secrets.token_hex(16), "audio": data.get(CONF_AUDIO, True)}
+    } | {
+        "token": token or secrets.token_hex(16),
+        "audio": data.get(CONF_AUDIO, True),
+        "events": True,
+        "unlock": data.get(CONF_LOCAL_UNLOCK, False),
+    }
 
 
 async def _stop_process(process: asyncio.subprocess.Process) -> None:
@@ -148,6 +156,9 @@ class XiranRuntime:
     def __init__(self, hass: HomeAssistant, entry_id: str, data: dict) -> None:
         self.hass, self.entry_id, self.data = hass, entry_id, dict(data)
         self.signal = SIGNAL_UPDATED.format(entry_id)
+        self.ring_signal = SIGNAL_RING.format(entry_id)
+        self.events_connected = False
+        self.ring_count = 0
         self.available = False
         self.state = "connecting"
         self.width = self.height = 0
@@ -159,6 +170,8 @@ class XiranRuntime:
         self._task: asyncio.Task | None = None
         self._ready = asyncio.Event()
         self._stopping = False
+        self._commands: dict[str, asyncio.Future] = {}
+        self._unlock_lock = asyncio.Lock()
 
     @property
     def stream_url(self) -> str | None:
@@ -184,7 +197,24 @@ class XiranRuntime:
 
     def _message(self, message: dict) -> None:
         kind = message.get("type")
-        if kind == "ready":
+        if kind == "command_result":
+            request_id = message.get("id")
+            if (
+                isinstance(request_id, str)
+                and (future := self._commands.get(request_id)) is not None
+                and not future.done()
+            ):
+                reason = None if message.get("ok") is True else message.get("error")
+                if reason not in (None, "disabled", "busy", "unsupported_protocol", "cannot_connect", "rejected"):
+                    reason = "delivery_unknown"
+                future.set_result(reason)
+            return
+        if kind == "events_status":
+            self.events_connected = message.get("connected") is True
+        elif kind == "doorbell" and message.get("event_type") == "ring":
+            self.ring_count += 1
+            async_dispatcher_send(self.hass, self.ring_signal)
+        elif kind == "ready":
             port = message.get("port")
             if isinstance(port, int) and 0 < port < 65536:
                 self._port = port
@@ -234,7 +264,11 @@ class XiranRuntime:
             except OSError, ValueError:
                 pass
             finally:
+                for future in self._commands.values():
+                    if not future.done():
+                        future.set_result("delivery_unknown")
                 self.available, self.state = False, "offline"
+                self.events_connected = False
                 self._port = None
                 self._updated()
                 if self._process is not None:
@@ -254,6 +288,43 @@ class XiranRuntime:
                 await self._task
             self._task = None
         self.available, self.state = False, "offline"
+        self.events_connected = False
+
+    async def async_unlock(self) -> None:
+        """Issue one explicit opening request; never retry uncertain delivery."""
+        if not self.data.get(CONF_LOCAL_UNLOCK, False):
+            raise HomeAssistantError("Local door opening is disabled.")
+        if not self.available or self._process is None or self._process.stdin is None:
+            raise HomeAssistantError("The local receiver is unavailable.")
+        if self._unlock_lock.locked():
+            raise HomeAssistantError("A door-opening request is already in progress.")
+        async with self._unlock_lock:
+            request_id = secrets.token_hex(16)
+            future = self.hass.loop.create_future()
+            self._commands[request_id] = future
+            reason = "delivery_unknown"
+            try:
+                self._process.stdin.write((json.dumps({"id": request_id, "action": "unlock"}) + "\n").encode())
+                await self._process.stdin.drain()
+                async with asyncio.timeout(15):
+                    reason = await asyncio.shield(future)
+            except OSError, TimeoutError:
+                reason = "delivery_unknown"
+            finally:
+                self._commands.pop(request_id, None)
+                if not future.done():
+                    future.cancel()
+            if reason is not None:
+                messages = {
+                    "disabled": "Local door opening is disabled.",
+                    "busy": "Please wait before requesting another opening.",
+                    "unsupported_protocol": "Local door opening currently supports protocol 3.3 only.",
+                    "cannot_connect": "Cannot connect to the doorphone.",
+                    "rejected": "The doorphone rejected the opening request.",
+                }
+                raise HomeAssistantError(
+                    messages.get(reason, "Opening delivery is unconfirmed. Check the door before trying again.")
+                )
 
     def diagnostics(self) -> dict:
         """An allowlist: no credentials, device IDs, IPs, tokens or stream URLs."""
@@ -265,4 +336,6 @@ class XiranRuntime:
             "height": self.height,
             "video_packets": self.video_packets,
             "audio_samples": self.audio_samples,
+            "events_connected": self.events_connected,
+            "ring_count": self.ring_count,
         }

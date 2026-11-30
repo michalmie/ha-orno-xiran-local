@@ -14,6 +14,7 @@ from .const import (
     CONF_COUNTRY_CODE,
     CONF_DEVICE_ID,
     CONF_LOCAL_KEY,
+    CONF_LOCAL_UNLOCK,
     CONF_P2P_PASSWORD,
     CONF_PROTOCOL,
     CONF_REGION,
@@ -194,6 +195,9 @@ class XiranOptionsFlow(config_entries.OptionsFlow):
                         default=self.config_entry.options.get(
                             CONF_AUDIO, self.config_entry.data.get(CONF_AUDIO, DEFAULT_AUDIO)
                         ),
+                    ): bool,
+                    vol.Required(
+                        CONF_LOCAL_UNLOCK, default=self.config_entry.options.get(CONF_LOCAL_UNLOCK, False)
                     ): bool,
                 }
             ),

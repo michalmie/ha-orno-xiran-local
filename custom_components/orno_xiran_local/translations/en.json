@@ -88,10 +88,12 @@
   "options": {
     "step": {
       "init": {
-        "title": "Audio reception",
+        "title": "Doorphone options",
         "data": {
-          "audio": "Receive audio"
-        }
+          "audio": "Receive audio",
+          "local_unlock": "Enable local opening (experimental, DP 148)"
+        },
+        "description": "Local opening is experimental and targets the DP 148 accessory relay. Leave it disabled until an owner can verify the physical gate."
       }
     }
   },
@@ -109,6 +111,19 @@
     "sensor": {
       "resolution": {
         "name": "Resolution"
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "Doorbell",
+        "event_types": {
+          "ring": "Doorbell pressed"
+        }
+      }
+    },
+    "button": {
+      "open_door": {
+        "name": "Open door locally"
       }
     }
   }

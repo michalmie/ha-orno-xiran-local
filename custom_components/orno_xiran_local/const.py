@@ -4,14 +4,15 @@ from homeassistant.const import Platform
 
 DOMAIN = "orno_xiran_local"
 NAME = "ORNO XIRAN Local"
-VERSION = "0.1.1"
-PLATFORMS = [Platform.CAMERA, Platform.BINARY_SENSOR, Platform.SENSOR]
+VERSION = "0.2.0b1"
+PLATFORMS = [Platform.CAMERA, Platform.BINARY_SENSOR, Platform.SENSOR, Platform.EVENT, Platform.BUTTON]
 CONF_DEVICE_ID = "device_id"
 CONF_LOCAL_KEY = "local_key"
 CONF_P2P_PASSWORD = "p2p_password"
 CONF_UID = "uid"
 CONF_PROTOCOL = "protocol"
 CONF_AUDIO = "audio"
+CONF_LOCAL_UNLOCK = "local_unlock"
 CONF_REGION = "region"
 CONF_COUNTRY_CODE = "country_code"
 DEFAULT_PROTOCOL = "3.3"
@@ -23,3 +24,4 @@ REGIONS = {
     "in": ("protect-in.ismartlife.me", "a1.tuyain.com"),
 }
 SIGNAL_UPDATED = DOMAIN + "_updated_{}"
+SIGNAL_RING = DOMAIN + "_ring_{}"

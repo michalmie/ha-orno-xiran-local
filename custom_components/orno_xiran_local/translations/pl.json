@@ -88,10 +88,12 @@
   "options": {
     "step": {
       "init": {
-        "title": "Odbiór dźwięku",
+        "title": "Opcje domofonu",
         "data": {
-          "audio": "Odbieraj dźwięk"
-        }
+          "audio": "Odbieraj dźwięk",
+          "local_unlock": "Włącz lokalne otwieranie (eksperymentalne, DP 148)"
+        },
+        "description": "Otwieranie lokalne jest eksperymentalne i dotyczy przekaźnika DP 148. Pozostaw wyłączone do czasu testu fizycznego przy furtce."
       }
     }
   },
@@ -109,6 +111,19 @@
     "sensor": {
       "resolution": {
         "name": "Rozdzielczość"
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "Dzwonek",
+        "event_types": {
+          "ring": "Naciśnięto przycisk"
+        }
+      }
+    },
+    "button": {
+      "open_door": {
+        "name": "Otwórz furtkę lokalnie"
       }
     }
   }

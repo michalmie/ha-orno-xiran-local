@@ -42,8 +42,20 @@ def test_no_account_or_cloud_configuration_in_sidecar(credentials):
         "region": "eu",
     }
     payload = bridge_config(data)
-    assert set(payload) == {"host", "device_id", "local_key", "p2p_password", "uid", "protocol", "audio", "token"}
+    assert set(payload) == {
+        "host",
+        "device_id",
+        "local_key",
+        "p2p_password",
+        "uid",
+        "protocol",
+        "audio",
+        "token",
+        "events",
+        "unlock",
+    }
     assert len(payload["token"]) == 32
+    assert payload["unlock"] is False
     assert payload["p2p_password"] == credentials["p2p_password"]
 
 

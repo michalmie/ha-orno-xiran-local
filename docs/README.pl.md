@@ -6,7 +6,9 @@ dodatku Supervisor ani zewnętrznego go2rtc.
 
 To pierwsza wersja eksperymentalna, przetestowana na jednym OR-VID-MA-1079/B.
 Działają lokalny obraz H.264, odbiór audio oraz encje połączenia i rozdzielczości.
-**Nie ma jeszcze zdarzeń naciśnięcia dzwonka, mówienia do bramki ani otwierania furtki.**
+W wersji 0.2 beta dodano lokalną encję dzwonka i opcjonalne otwieranie przez DP 148.
+**Test fizycznego przycisku i przekaźnika pozostaje do wykonania. Mówienie do bramki
+wymaga jeszcze przechwycenia protokołu oryginalnej aplikacji.**
 Nie potwierdzono też działania po ponownym uruchomieniu urządzenia bez internetu.
 
 ## Instalacja
@@ -70,3 +72,12 @@ w HACS i uruchomić ponownie HA. Nie powoduje to resetu ani rozparowania domofon
 
 Instrukcje tworzenia wydania i publikacji: [CONTRIBUTING.md](../CONTRIBUTING.md).
 Pełna dokumentacja i informacje o licencjach: [README.md](../README.md).
+
+## Wersja 0.2 beta
+
+Lokalna encja zdarzenia dzwonka używa raportów DP 154, bez przekazywania zdjęć
+i adresów do chmury do atrybutów encji. Nasłuch utrzymuje osobne połączenie
+sterujące w LAN i nie uruchamia podglądu. Otwieranie lokalne jest domyślnie
+wyłączone. Opcja w ustawieniach tworzy przycisk DP 148; włącz ją dopiero przy
+możliwości nadzorowania furtki. Nie wykonano fizycznego otwarcia podczas prac.
+Dotychczasowy przycisk Tuya pozostaje dostępny do czasu weryfikacji przekaźnika.

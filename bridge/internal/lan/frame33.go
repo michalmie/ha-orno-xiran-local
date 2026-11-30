@@ -108,6 +108,7 @@ func Unpack55AA33(key, frame []byte) (Header, []byte, error) {
 	switch len(body) % aes.BlockSize {
 	case 0:
 	case retcodeLen:
+		h.HasReturnCode, h.ReturnCode = true, binary.BigEndian.Uint32(body[:retcodeLen])
 		body = body[retcodeLen:]
 	case len(versionHeader33) % aes.BlockSize:
 		if !bytes.HasPrefix(body, versionHeader33[:3]) {
@@ -115,6 +116,7 @@ func Unpack55AA33(key, frame []byte) (Header, []byte, error) {
 		}
 		body = body[len(versionHeader33):]
 	case (retcodeLen + len(versionHeader33)) % aes.BlockSize:
+		h.HasReturnCode, h.ReturnCode = true, binary.BigEndian.Uint32(body[:retcodeLen])
 		if !bytes.HasPrefix(body[retcodeLen:], versionHeader33[:3]) {
 			return h, nil, fmt.Errorf("lan: cmd %d: 19 bytes before the ciphertext but no version header", h.Cmd)
 		}

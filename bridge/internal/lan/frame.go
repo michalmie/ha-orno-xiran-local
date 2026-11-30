@@ -54,11 +54,13 @@ var (
 
 // Header describes a framed message without decrypting it.
 type Header struct {
-	Prefix uint32
-	Seq    uint32
-	Cmd    uint32
-	Length uint32
-	Total  int
+	Prefix        uint32
+	Seq           uint32
+	Cmd           uint32
+	Length        uint32
+	Total         int
+	HasReturnCode bool
+	ReturnCode    uint32
 }
 
 // ParseHeader reads a frame header from the front of buf.
