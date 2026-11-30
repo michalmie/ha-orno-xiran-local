@@ -31,7 +31,7 @@ import (
 	"github.com/michalmie/ha-orno-xiran-local/bridge/internal/lan"
 )
 
-var version = "0.1.0"
+var version = "0.1.1"
 
 type config struct {
 	Host        string `json:"host"`
@@ -100,6 +100,9 @@ type mediaHandler struct {
 	videoPackets, audioSamples uint64
 	encoder                    *audioEncoder
 	payloader                  codecs.H264Payloader
+	demand                     *demand
+	life                       context.Context
+	mediaChanged               chan struct{}
 }
 
 func randomUint32() uint32 {
@@ -124,7 +127,14 @@ func (h *mediaHandler) reset() uint64 {
 	h.ssrcVideo, h.ssrcAudio = randomUint32(), randomUint32()
 	h.nextPicture = true
 	h.encoder = nil
+	h.notifyMedia()
 	return h.generation
+}
+
+// Caller holds h.mu.
+func (h *mediaHandler) notifyMedia() {
+	if h.mediaChanged!=nil { close(h.mediaChanged) }
+	h.mediaChanged=make(chan struct{})
 }
 
 func (h *mediaHandler) snapshot() map[string]any {
@@ -158,6 +168,7 @@ func (h *mediaHandler) createStream() bool {
 	}
 	h.readySent = true
 	close(h.ready)
+	h.notifyMedia()
 	return true
 }
 
@@ -268,10 +279,29 @@ func (h *mediaHandler) describe(path string) (*base.Response, *gortsplib.ServerS
 }
 
 func (h *mediaHandler) OnDescribe(ctx *gortsplib.ServerHandlerOnDescribeCtx) (*base.Response, *gortsplib.ServerStream, error) {
-	return h.describe(ctx.Path)
+	return h.waitDescription(ctx.Conn,ctx.Path)
 }
 func (h *mediaHandler) OnSetup(ctx *gortsplib.ServerHandlerOnSetupCtx) (*base.Response, *gortsplib.ServerStream, error) {
-	return h.describe(ctx.Path)
+	return h.waitDescription(ctx.Conn,ctx.Path)
+}
+func (h *mediaHandler) OnConnClose(ctx *gortsplib.ServerHandlerOnConnCloseCtx) { h.demand.remove(ctx.Conn) }
+func (h *mediaHandler) OnSessionOpen(ctx *gortsplib.ServerHandlerOnSessionOpenCtx) { h.demand.openSession(ctx.Session,ctx.Conn) }
+func (h *mediaHandler) OnSessionClose(ctx *gortsplib.ServerHandlerOnSessionCloseCtx) { h.demand.closeSession(ctx.Session) }
+
+func (h *mediaHandler) waitDescription(conn *gortsplib.ServerConn,path string) (*base.Response,*gortsplib.ServerStream,error) {
+	if strings.Trim(path,"/")!=h.token { return &base.Response{StatusCode:base.StatusNotFound},nil,nil }
+	h.demand.require(conn)
+	timer:=time.NewTimer(30*time.Second)
+	defer timer.Stop()
+	for {
+		h.mu.Lock();stream,changed:=h.stream,h.mediaChanged;h.mu.Unlock()
+		if stream!=nil { return &base.Response{StatusCode:base.StatusOK},stream,nil }
+		select {
+		case <-changed:
+		case <-timer.C:return &base.Response{StatusCode:base.StatusServiceUnavailable},nil,nil
+		case <-h.life.Done():return &base.Response{StatusCode:base.StatusServiceUnavailable},nil,nil
+		}
+	}
 }
 func (h *mediaHandler) OnPlay(_ *gortsplib.ServerHandlerOnPlayCtx) (*base.Response, error) {
 	return &base.Response{StatusCode: base.StatusOK}, nil
@@ -360,7 +390,7 @@ func main() {
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	h := &mediaHandler{token: cfg.Token, withAudio: cfg.Audio, probe: *probe}
+	h := &mediaHandler{token: cfg.Token, withAudio: cfg.Audio, probe: *probe,life:ctx,demand:newDemand(),mediaChanged:make(chan struct{})}
 	if *probe {
 		ctx, stop := context.WithTimeout(ctx, 25*time.Second)
 		defer stop()
@@ -372,7 +402,7 @@ func main() {
 	// Closing the parent's stdin ends the sidecar; it cannot outlive HA.
 	go func() { _, _ = io.Copy(io.Discard, input); cancel() }()
 	var listener net.Listener
-	h.server = &gortsplib.Server{Handler: h, RTSPAddress: "127.0.0.1:0",
+	h.server = &gortsplib.Server{Handler: h, RTSPAddress: "127.0.0.1:0",ReadTimeout:35*time.Second,WriteTimeout:35*time.Second,
 		Listen: func(network, address string) (net.Listener, error) {
 			ln, err := net.Listen(network, address)
 			listener = ln
@@ -397,15 +427,8 @@ func main() {
 			}
 		}
 	}()
-	delay := 2 * time.Second
-	for ctx.Err() == nil {
-		runSession(ctx, cfg, h, out, false)
+	serveOnDemand(ctx,h.demand,5*time.Second,func(life context.Context){runSession(life,cfg,h,out,false)},func(){
 		h.reset()
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(delay):
-		}
-		delay = min(delay*2, 60*time.Second)
-	}
+		out.emit(map[string]any{"type":"standby"})
+	})
 }

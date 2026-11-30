@@ -15,7 +15,9 @@ No FFmpeg binary is redistributed. Unsupported input audio formats are not decod
 
 The sidecar binds an ephemeral RTSP port on `127.0.0.1`, requires an unguessable
 path token and receives credentials on stdin. Stdin closure or SIGTERM stops it.
-It reconnects on native transport failure, reports fixed error codes and media
+Native sessions start only for authenticated RTSP consumers and stop after a
+five-second idle grace period. It reconnects on native transport failure while
+consumers remain, reports fixed error codes and media
 metadata, and never writes plaintext media to disk. HA manages the process and
 uses its built-in ffmpeg/stream integrations for snapshots and playback.
 

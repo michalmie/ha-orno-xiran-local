@@ -63,6 +63,8 @@ def test_binary_integrity(tmp_path):
 def test_diagnostics_and_bridge_messages_do_not_expose_credentials(hass, credentials):
     runtime = XiranRuntime(hass, "test_entry", credentials)
     runtime._message({"type": "ready", "port": 45678, "version": "0.1.0"})
+    assert runtime.available and runtime.state == "standby"
+    assert runtime.stream_url is not None
     runtime._message({"type": "streaming", "width": 1920, "height": 1080})
     assert runtime.available
     assert runtime.stream_url.startswith("rtsp://127.0.0.1:45678/")
@@ -78,6 +80,8 @@ def test_diagnostics_and_bridge_messages_do_not_expose_credentials(hass, credent
         assert secret not in report
     runtime._message({"type": "disconnected"})
     assert runtime.stream_url is None
+    runtime._message({"type": "standby"})
+    assert runtime.available and runtime.stream_url is not None
 
 
 async def test_process_uses_stdin_and_stops_on_unload(hass, credentials):

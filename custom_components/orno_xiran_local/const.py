@@ -4,7 +4,7 @@ from homeassistant.const import Platform
 
 DOMAIN = "orno_xiran_local"
 NAME = "ORNO XIRAN Local"
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 PLATFORMS = [Platform.CAMERA, Platform.BINARY_SENSOR, Platform.SENSOR]
 CONF_DEVICE_ID = "device_id"
 CONF_LOCAL_KEY = "local_key"

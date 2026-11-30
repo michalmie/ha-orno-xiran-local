@@ -42,8 +42,12 @@ Przy zmianie IP wybierz **Zmień konfigurację**. Puste pola kluczy zachowają d
 wartości. Opcje integracji pozwalają wyłączyć odbiór audio.
 
 Dodaj utworzoną kamerę do standardowej karty kamery HA. Odtwarzanie audio zależy
-od przeglądarki i odtwarzacza strumienia w HA. Integracja utrzymuje połączenie także
-bez otwartego podglądu; sama nie zapisuje nagrań. Pobiera zdjęcie na żądanie HA.
+od przeglądarki i odtwarzacza strumienia w HA. Połączenie jest uruchamiane na
+żądanie podglądu lub zdjęcia. Odbiornik zwalnia monitor 5 sekund po odłączeniu
+ostatniego odbiorcy; HA może utrzymywać strumień przez około 30 sekund po
+zamknięciu podglądu. Wyłącz wstępne ładowanie strumienia kamery. W trybie
+czuwania czujnik połączenia jest wyłączony, a kamerę nadal można otworzyć.
+Integracja nie zapisuje nagrań.
 
 ## Tryb lokalny i ograniczenia
 

@@ -24,4 +24,4 @@ class XiranConnection(XiranEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool:
-        return self.runtime.available
+        return self.runtime.available and self.runtime.state == "streaming"

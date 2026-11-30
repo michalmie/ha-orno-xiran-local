@@ -189,7 +189,10 @@ class XiranRuntime:
             if isinstance(port, int) and 0 < port < 65536:
                 self._port = port
                 self.bridge_version = str(message.get("version", ""))[:32]
+                self.available, self.state = True, "standby"
                 self._ready.set()
+        elif kind == "standby":
+            self.available, self.state = True, "standby"
         elif kind == "streaming":
             self.available, self.state = True, "streaming"
         elif kind in {"disconnected", "error"}:

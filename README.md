@@ -72,9 +72,12 @@ you enable or disable incoming audio.
 
 The integration creates a camera, a connection binary sensor and a resolution sensor.
 Add the camera to a standard HA camera card. Incoming audio playback depends on
-the browser and HA's stream player. It maintains one media connection while loaded,
-including when no dashboard viewer is open. Video is streamed, not recorded by
-this integration; a snapshot is fetched when requested by HA.
+the browser and HA's stream player. The camera connects on demand for live playback
+or a requested snapshot. Five seconds after the last RTSP consumer disconnects,
+it releases the monitor. HA can keep its stream open for about 30 seconds after
+you leave the player. Disable camera stream preloading to allow standby. The
+connection sensor is off during standby; the camera remains available to open.
+Video is streamed, not recorded by this integration.
 
 ## What “local” means here
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 — 2026-11-30
+
+- Connect to the monitor only when a live viewer or snapshot requests media.
+- Release the native session and audio encoder after the last RTSP consumer leaves.
+- Keep the HA camera available in standby, with the connection sensor off.
+- Add tests for shared viewers, idle shutdown, reconnect and invalid-token isolation.
+
 ## 0.1.0 — 2026-11-30
 
 - Add a Polish/English UI setup flow with one-time Tuya provisioning and manual credentials.

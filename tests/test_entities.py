@@ -26,6 +26,9 @@ async def test_entities_follow_native_connection_and_unload(hass, credentials):
     assert hass.states.get(camera).state == "unavailable"
     assert hass.states.get(connection).state == "off"
     runtime._message({"type": "ready", "port": 12345, "version": "test"})
+    await hass.async_block_till_done()
+    assert hass.states.get(camera).state != "unavailable"
+    assert hass.states.get(connection).state == "off"
     runtime._message({"type": "streaming", "width": 1280, "height": 720})
     await hass.async_block_till_done()
     assert hass.states.get(connection).state == "on"
@@ -33,6 +36,10 @@ async def test_entities_follow_native_connection_and_unload(hass, credentials):
     runtime._message({"type": "disconnected"})
     await hass.async_block_till_done()
     assert hass.states.get(camera).state == "unavailable"
+    assert hass.states.get(connection).state == "off"
+    runtime._message({"type": "standby"})
+    await hass.async_block_till_done()
+    assert hass.states.get(camera).state != "unavailable"
     assert hass.states.get(connection).state == "off"
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()

@@ -1,13 +1,18 @@
 {
   "domain": "orno_xiran_local",
   "name": "ORNO XIRAN Local",
-  "codeowners": ["@michalmie"],
+  "codeowners": [
+    "@michalmie"
+  ],
   "config_flow": true,
-  "dependencies": ["ffmpeg", "stream"],
+  "dependencies": [
+    "ffmpeg",
+    "stream"
+  ],
   "documentation": "https://github.com/michalmie/ha-orno-xiran-local",
   "integration_type": "device",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/michalmie/ha-orno-xiran-local/issues",
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.1.1"
 }
