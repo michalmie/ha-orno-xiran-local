@@ -202,7 +202,7 @@ async def test_switch_legacy_contact_to_lan_without_reselecting_target(hass, cre
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"gate_source": "lan"})
     assert result["step_id"] == "external_gate"
     fields = {str(field): field for field in result["data_schema"].schema}
-    assert fields.keys() == {"gate_target"}
+    assert fields.keys() == {"gate_target", "gate_toggle_without_sensor"}
     assert fields["gate_target"].description["suggested_value"] == target.entity_id
 
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"gate_target": target.entity_id})
@@ -252,3 +252,40 @@ async def test_gate_switch_finds_a_unique_position_sensor_or_asks(hass, credenti
     assert entry.options["gate_target"] == relay.id
     assert entry.options["gate_closed_sensor"] == sensor_ref
     assert entry.options["gate_source"] == "lan"
+
+
+async def test_gate_switch_can_skip_position_only_when_explicitly_selected(hass, credentials):
+    target = "switch.driveway"
+    sensor = "binary_sensor.driveway_contact"
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=credentials,
+        options={"gate_enabled": True, "gate_source": "lan", "gate_target": target, "gate_closed_sensor": sensor},
+    )
+    entry.add_to_hass(hass)
+    hass.states.async_set(target, "on")
+    hass.states.async_set(sensor, "unavailable")
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+    fields = {str(field): field for field in result["data_schema"].schema}
+    assert fields["gate_toggle_without_sensor"].default() is False
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"gate_target": target, "gate_toggle_without_sensor": True}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["gate_toggle_without_sensor"] is True
+    assert "gate_closed_sensor" not in entry.options
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+    fields = {str(field): field for field in result["data_schema"].schema}
+    assert fields["gate_toggle_without_sensor"].default() is True
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"gate_target": target, "gate_toggle_without_sensor": False}
+    )
+    assert result["step_id"] == "gate_position"
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"gate_closed_sensor": sensor})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert "gate_toggle_without_sensor" not in entry.options
+    assert entry.options["gate_closed_sensor"] == sensor

@@ -21,6 +21,7 @@ from .const import (
     CONF_GATE_INPUT_INVERTED,
     CONF_GATE_SOURCE,
     CONF_GATE_TARGET,
+    CONF_GATE_TOGGLE_WITHOUT_SENSOR,
     CONF_LOCAL_KEY,
     CONF_LOCAL_UNLOCK,
     CONF_P2P_PASSWORD,
@@ -206,6 +207,7 @@ class XiranOptionsFlow(config_entries.OptionsFlow):
                 return await self.async_step_external_gate()
             self._options.pop(CONF_GATE_CLOSED_SENSOR, None)
             self._options.pop(CONF_GATE_TARGET, None)
+            self._options.pop(CONF_GATE_TOGGLE_WITHOUT_SENSOR, None)
             return self.async_create_entry(data=self._options)
         default_source = GATE_SOURCE_CONTACT if options.get(CONF_GATE_INPUT) else GATE_SOURCE_LAN
         return self.async_show_form(
@@ -245,11 +247,16 @@ class XiranOptionsFlow(config_entries.OptionsFlow):
                 else:
                     saved[key] = reference
             if not errors:
+                toggle_without_sensor = saved.pop(CONF_GATE_TOGGLE_WITHOUT_SENSOR, False)
                 if saved[CONF_GATE_TARGET] != self._options.get(CONF_GATE_TARGET):
                     self._options.pop(CONF_GATE_CLOSED_SENSOR, None)
                 self._options.update(saved)
                 target = er.async_resolve_entity_id(registry, saved[CONF_GATE_TARGET])
-                if target and target.startswith("switch."):
+                is_switch = target is not None and target.startswith("switch.")
+                self._options.pop(CONF_GATE_TOGGLE_WITHOUT_SENSOR, None)
+                if is_switch and toggle_without_sensor:
+                    self._options[CONF_GATE_TOGGLE_WITHOUT_SENSOR] = True
+                if is_switch and not toggle_without_sensor:
                     if (sensor := self._paired_gate_sensor(registry)) is None:
                         return await self.async_step_gate_position()
                     self._options[CONF_GATE_CLOSED_SENSOR] = sensor
@@ -262,6 +269,10 @@ class XiranOptionsFlow(config_entries.OptionsFlow):
             vol.Required(key): selector.EntitySelector(selector.EntitySelectorConfig(domain=domains))
             for key, domains in entities.items()
         }
+        toggle_field = vol.Required(
+            CONF_GATE_TOGGLE_WITHOUT_SENSOR, default=current.get(CONF_GATE_TOGGLE_WITHOUT_SENSOR, False)
+        )
+        fields[toggle_field] = bool
         if contact:
             fields[vol.Required(CONF_GATE_INPUT_INVERTED, default=current.get(CONF_GATE_INPUT_INVERTED, False))] = bool
         defaults = {

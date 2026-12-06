@@ -4,7 +4,7 @@ from homeassistant.const import Platform
 
 DOMAIN = "orno_xiran_local"
 NAME = "ORNO XIRAN Local"
-VERSION = "0.2.0b4"
+VERSION = "0.2.0b5"
 PLATFORMS = [Platform.CAMERA, Platform.BINARY_SENSOR, Platform.SENSOR, Platform.EVENT, Platform.BUTTON]
 CONF_DEVICE_ID = "device_id"
 CONF_LOCAL_KEY = "local_key"
@@ -19,6 +19,7 @@ CONF_GATE_INPUT = "gate_input"
 CONF_GATE_INPUT_INVERTED = "gate_input_inverted"
 CONF_GATE_SOURCE = "gate_source"
 CONF_GATE_TARGET = "gate_target"
+CONF_GATE_TOGGLE_WITHOUT_SENSOR = "gate_toggle_without_sensor"
 GATE_SOURCE_CONTACT = "contact"
 GATE_SOURCE_LAN = "lan"
 GATE_TARGET_ACTIONS = {"cover": "open_cover", "button": "press", "script": "turn_on", "switch": "toggle"}

@@ -120,6 +120,11 @@ closed. The integration toggles the switch only in that state and ignores repeat
 requests for ten seconds after sending the command. The other targets still use
 a two-second interval. The opening action starts disabled.
 
+For a switch whose position sensor is unavailable or unreliable, enable **Toggle
+switch without checking gate position** in the target form. A pulse can open,
+stop or close the gate depending on its position. The ten-second interval still
+applies.
+
 Existing setups can use **External contact sensor** as the source. Select the
 `binary_sensor` that reads the monitor's dry contact. The default trigger is
 `off` → `on`. Set the inverted option when a press changes the state from `on`

@@ -106,11 +106,13 @@
         "data": {
           "gate_input": "Czujnik styku monitora",
           "gate_target": "Brama, przełącznik, przycisk lub skrypt",
+          "gate_toggle_without_sensor": "Przełącz bez sprawdzania położenia bramy",
           "gate_input_inverted": "Wyzwalaj po zmianie stanu czujnika z włączonego na wyłączony"
         },
         "data_description": {
           "gate_input": "Wybierz czujnik przeznaczony do odczytu styku monitora.",
-          "gate_target": "Wybierz encję sterującą bramą. Jeśli wybierzesz przełącznik wyzwalający ruch, integracja najpierw sprawdzi stan czujnika położenia bramy.",
+          "gate_target": "Wybierz encję sterującą bramą.",
+          "gate_toggle_without_sensor": "Dotyczy przełączników. Impuls może otworzyć, zatrzymać lub zamknąć bramę zależnie od jej położenia.",
           "gate_input_inverted": "Pozostaw wyłączone, jeśli naciśnięcie zmienia stan czujnika z wyłączonego na włączony."
         }
       },

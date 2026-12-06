@@ -1,6 +1,6 @@
 [project]
 name = "ha-orno-xiran-local"
-version = "0.2.0b4"
+version = "0.2.0b5"
 description = "Local ORNO XIRAN camera integration for Home Assistant"
 requires-python = ">=3.14.2,<3.15"
 

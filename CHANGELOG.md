@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0b5 — 2026-12-06
+
+- Add an opt-in switch toggle mode for gates with an unreliable or missing
+  position sensor. Keep the ten-second interval between pulses and use the
+  sensor check by default.
+
 ## 0.2.0b4 — 2026-12-06
 
 - Select a pulse-operated switch as the gate target directly in the integration

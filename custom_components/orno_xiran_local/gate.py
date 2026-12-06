@@ -19,6 +19,7 @@ from .const import (
     CONF_GATE_INPUT_INVERTED,
     CONF_GATE_SOURCE,
     CONF_GATE_TARGET,
+    CONF_GATE_TOGGLE_WITHOUT_SENSOR,
     GATE_SOURCE_LAN,
     GATE_TARGET_ACTIONS,
 )
@@ -40,6 +41,7 @@ def async_setup_gate_input(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
     registry = er.async_get(hass)
     closed_sensor_ref = options.get(CONF_GATE_CLOSED_SENSOR)
+    toggle_without_sensor = options.get(CONF_GATE_TOGGLE_WITHOUT_SENSOR) is True
     next_press = float("-inf")
     opening: asyncio.Task[None] | None = None
 
@@ -72,10 +74,13 @@ def async_setup_gate_input(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
         interval = _MIN_PRESS_INTERVAL
         if domain == "switch":
-            if not closed_sensor_ref or (sensor := er.async_resolve_entity_id(registry, closed_sensor_ref)) is None:
+            if target_state.state not in (STATE_ON, STATE_OFF):
                 return
-            if target_state.state not in (STATE_ON, STATE_OFF) or not hass.states.is_state(sensor, STATE_OFF):
-                return
+            if not toggle_without_sensor:
+                if not closed_sensor_ref or (sensor := er.async_resolve_entity_id(registry, closed_sensor_ref)) is None:
+                    return
+                if not hass.states.is_state(sensor, STATE_OFF):
+                    return
             interval = _SWITCH_PRESS_INTERVAL
 
         next_press = now + interval

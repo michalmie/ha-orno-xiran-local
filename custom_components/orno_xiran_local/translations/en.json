@@ -106,11 +106,13 @@
         "data": {
           "gate_input": "Contact input",
           "gate_target": "Gate, switch, button or script",
+          "gate_toggle_without_sensor": "Toggle switch without checking gate position",
           "gate_input_inverted": "Trigger when the sensor changes from on to off"
         },
         "data_description": {
           "gate_input": "Use a sensor dedicated to reading the monitor contact.",
-          "gate_target": "Select the entity that opens the gate. For a switch that triggers movement, the integration checks a gate contact sensor first.",
+          "gate_target": "Select the entity that controls the gate.",
+          "gate_toggle_without_sensor": "Switch targets only. Each accepted press sends a pulse that can open, stop or close the gate, depending on its position.",
           "gate_input_inverted": "Leave off when a press changes the sensor from off to on."
         }
       },

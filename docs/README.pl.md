@@ -68,6 +68,11 @@ przypadkach wybierz czujnik położenia w następnym kroku. Czujnik musi zgłasz
 i przez dziesięć sekund od wysłania impulsu pomija powtórzenia. Dla pozostałych
 typów celu obowiązuje odstęp dwóch sekund. Opcja otwierania jest domyślnie wyłączona.
 
+Jeśli czujnik położenia działa niepewnie, możesz zaznaczyć **Przełącz bez
+sprawdzania położenia bramy** w formularzu wyboru celu. Impuls może otworzyć,
+zatrzymać lub zamknąć bramę zależnie od jej położenia. Nadal obowiązuje odstęp
+dziesięciu sekund między impulsami.
+
 Jeśli korzystasz już z modułu podłączonego do styku monitora, wybierz
 **Zewnętrzny czujnik styku** i wskaż jego `binary_sensor`. Domyślne wyzwolenie
 to `off` → `on`. Odwróć je, jeśli naciśnięcie zmienia stan z `on` na `off`.
