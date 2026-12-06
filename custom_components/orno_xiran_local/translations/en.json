@@ -92,13 +92,17 @@
         "data": {
           "audio": "Receive audio",
           "local_unlock": "Enable local opening (experimental, DP 148)",
-          "gate_enabled": "Control an external gate from a contact input"
+          "gate_enabled": "Control an external gate",
+          "gate_source": "Gate trigger source"
+        },
+        "data_description": {
+          "gate_source": "Choose Gate 2 via LAN to use the monitor's local reports without an input module."
         },
         "description": "Local opening is experimental and targets the DP 148 accessory relay. Leave it disabled until an owner can verify the physical gate."
       },
       "external_gate": {
         "title": "External gate control",
-        "description": "Connect the monitor's dry contact (Gate 2 on XIRAN) to a module that reports the contact as a Home Assistant binary sensor. Select the input and what it should activate.",
+        "description": "Choose what the Gate 2 signal should activate. If you selected a contact input, also select its Home Assistant binary sensor.",
         "data": {
           "gate_input": "Contact input",
           "gate_target": "Gate, button or script",
@@ -113,6 +117,14 @@
     },
     "error": {
       "invalid_gate_entity": "Choose an existing, enabled entity of the indicated type."
+    }
+  },
+  "selector": {
+    "gate_source": {
+      "options": {
+        "lan": "Gate 2 via LAN",
+        "contact": "External contact sensor"
+      }
     }
   },
   "entity": {

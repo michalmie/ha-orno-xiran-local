@@ -25,6 +25,7 @@ from .const import (
     CONF_P2P_PASSWORD,
     CONF_PROTOCOL,
     CONF_UID,
+    SIGNAL_GATE_2,
     SIGNAL_RING,
     SIGNAL_UPDATED,
 )
@@ -157,8 +158,10 @@ class XiranRuntime:
         self.hass, self.entry_id, self.data = hass, entry_id, dict(data)
         self.signal = SIGNAL_UPDATED.format(entry_id)
         self.ring_signal = SIGNAL_RING.format(entry_id)
+        self.gate_2_signal = SIGNAL_GATE_2.format(entry_id)
         self.events_connected = False
         self.ring_count = 0
+        self.gate_2_count = 0
         self.available = False
         self.state = "connecting"
         self.width = self.height = 0
@@ -214,6 +217,9 @@ class XiranRuntime:
         elif kind == "doorbell" and message.get("event_type") == "ring":
             self.ring_count += 1
             async_dispatcher_send(self.hass, self.ring_signal)
+        elif kind == "gate_2" and self.events_connected:
+            self.gate_2_count += 1
+            async_dispatcher_send(self.hass, self.gate_2_signal)
         elif kind == "ready":
             port = message.get("port")
             if isinstance(port, int) and 0 < port < 65536:
@@ -338,4 +344,5 @@ class XiranRuntime:
             "audio_samples": self.audio_samples,
             "events_connected": self.events_connected,
             "ring_count": self.ring_count,
+            "gate_2_count": self.gate_2_count,
         }

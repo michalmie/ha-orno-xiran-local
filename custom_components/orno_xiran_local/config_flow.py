@@ -17,6 +17,7 @@ from .const import (
     CONF_GATE_ENABLED,
     CONF_GATE_INPUT,
     CONF_GATE_INPUT_INVERTED,
+    CONF_GATE_SOURCE,
     CONF_GATE_TARGET,
     CONF_LOCAL_KEY,
     CONF_LOCAL_UNLOCK,
@@ -27,6 +28,8 @@ from .const import (
     DEFAULT_AUDIO,
     DEFAULT_PROTOCOL,
     DOMAIN,
+    GATE_SOURCE_CONTACT,
+    GATE_SOURCE_LAN,
     GATE_TARGET_ACTIONS,
     REGIONS,
 )
@@ -193,11 +196,15 @@ class XiranOptionsFlow(config_entries.OptionsFlow):
         options = self.config_entry.options
         if user_input is not None:
             self._options = {**options, **user_input}
-            if self._options.get(CONF_GATE_ENABLED, False):
+            enabled = self._options.get(CONF_GATE_ENABLED, False)
+            if not enabled or self._options.get(CONF_GATE_SOURCE) == GATE_SOURCE_LAN:
+                self._options.pop(CONF_GATE_INPUT, None)
+                self._options.pop(CONF_GATE_INPUT_INVERTED, None)
+            if enabled:
                 return await self.async_step_external_gate()
-            for key in (CONF_GATE_INPUT, CONF_GATE_INPUT_INVERTED, CONF_GATE_TARGET):
-                self._options.pop(key, None)
+            self._options.pop(CONF_GATE_TARGET, None)
             return self.async_create_entry(data=self._options)
+        default_source = GATE_SOURCE_CONTACT if options.get(CONF_GATE_INPUT) else GATE_SOURCE_LAN
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
@@ -208,6 +215,13 @@ class XiranOptionsFlow(config_entries.OptionsFlow):
                     ): bool,
                     vol.Required(CONF_LOCAL_UNLOCK, default=options.get(CONF_LOCAL_UNLOCK, False)): bool,
                     vol.Required(CONF_GATE_ENABLED, default=options.get(CONF_GATE_ENABLED, False)): bool,
+                    vol.Required(
+                        CONF_GATE_SOURCE, default=options.get(CONF_GATE_SOURCE, default_source)
+                    ): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=[GATE_SOURCE_LAN, GATE_SOURCE_CONTACT], translation_key=CONF_GATE_SOURCE
+                        )
+                    ),
                 }
             ),
         )
@@ -215,7 +229,10 @@ class XiranOptionsFlow(config_entries.OptionsFlow):
     async def async_step_external_gate(self, user_input=None):
         registry = er.async_get(self.hass)
         errors = {}
-        entities = {CONF_GATE_INPUT: ["binary_sensor"], CONF_GATE_TARGET: list(GATE_TARGET_ACTIONS)}
+        contact = self._options.get(CONF_GATE_SOURCE) == GATE_SOURCE_CONTACT
+        entities = {CONF_GATE_TARGET: list(GATE_TARGET_ACTIONS)}
+        if contact:
+            entities[CONF_GATE_INPUT] = ["binary_sensor"]
         if user_input is not None:
             saved = dict(user_input)
             for key, domains in entities.items():
@@ -232,20 +249,19 @@ class XiranOptionsFlow(config_entries.OptionsFlow):
                 return self.async_create_entry(data={**self._options, **saved})
 
         current = self._options if user_input is None else user_input
-        schema = vol.Schema(
-            {
-                **{
-                    vol.Required(key): selector.EntitySelector(selector.EntitySelectorConfig(domain=domains))
-                    for key, domains in entities.items()
-                },
-                vol.Required(CONF_GATE_INPUT_INVERTED, default=current.get(CONF_GATE_INPUT_INVERTED, False)): bool,
-            }
-        )
+        fields = {
+            vol.Required(key): selector.EntitySelector(selector.EntitySelectorConfig(domain=domains))
+            for key, domains in entities.items()
+        }
+        if contact:
+            fields[vol.Required(CONF_GATE_INPUT_INVERTED, default=current.get(CONF_GATE_INPUT_INVERTED, False))] = bool
         defaults = {
             key: entity_id
             for key in entities
             if (reference := current.get(key)) and (entity_id := er.async_resolve_entity_id(registry, reference))
         }
         return self.async_show_form(
-            step_id="external_gate", data_schema=self.add_suggested_values_to_schema(schema, defaults), errors=errors
+            step_id="external_gate",
+            data_schema=self.add_suggested_values_to_schema(vol.Schema(fields), defaults),
+            errors=errors,
         )

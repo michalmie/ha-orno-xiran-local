@@ -21,7 +21,7 @@ Other Tuya doorphones and firmware versions are not confirmed compatible.
 | Local doorbell events | Beta: native HA event from LAN DP 154 reports |
 | Microphone / outgoing speech | Not implemented |
 | Local door or gate opening | Beta, opt-in: DP 148; physical verification pending |
-| External gate control from the monitor | Optional Home Assistant contact input |
+| External gate control from the monitor | Opt-in via local Gate 2 reports or a Home Assistant contact input |
 | Restarting the device with its WAN access blocked | Not yet verified |
 
 ## Requirements
@@ -106,24 +106,22 @@ a microphone control can be implemented and validated.
 
 ## Open an external gate from the monitor
 
-For the XIRAN OR-VID-MA-1079/B, **Gate 2** on the indoor monitor operates a
-dry contact. Connect that output to a module with a dry-contact input that
-provides a `binary_sensor` in Home Assistant. For example, an ESPHome module
-can report the contact without a cable from the monitor to the gate motor.
-Check that the sensor changes state when you tap **Gate 2**.
-[ORNO installation manual, pp. 4–9](https://files.orno.pl/support/ManualsUserPDF/ORNO/PL/OR-VID-MA-1079_manual_PL.pdf#page=4)
-
-1. In **ORNO XIRAN Local → Configure**, enable **Control an external gate from a contact input**.
-2. Select the contact sensor. The default trigger is `off` → `on`. Enable the
-   inverted option if the sensor reports `on` → `off` when you tap the icon.
+1. In **ORNO XIRAN Local → Configure**, enable **Control an external gate**.
+2. Select **Gate 2 via LAN** as the source. It uses the monitor's existing LAN
+   connection. Three physical presses on the tested OR-VID-MA-1079/B each
+   produced a local DP 233 pulse. Other models or firmware may report differently.
 3. Select a `cover` to open, a `button` to press or a `script` to run. Use a
    script for a relay that needs a pulse or for custom opening conditions.
 
-The monitored input and gate can belong to any HA integration. The option starts
-disabled. It reacts to a change between `on` and `off` while HA is running and
-ignores repeat edges within two seconds. If you rename the input entity, reload
-the ORNO XIRAN Local integration. For a first check, select a script that makes a
-notification and tap **Gate 2**, then select the real gate once the input is verified.
+The action starts disabled and ignores repeat signals within two seconds. For a
+first check, select a script that sends a notification and tap **Gate 2**. After
+verifying the notification, select the real gate.
+
+Existing setups can use **External contact sensor** as the source. Select the
+`binary_sensor` that reads the monitor's dry contact. The default trigger is
+`off` → `on`. Set the inverted option when a press changes the state from `on`
+to `off`. Reload the integration if you rename the contact sensor entity.
+[ORNO installation manual, pp. 4–9](https://files.orno.pl/support/ManualsUserPDF/ORNO/PL/OR-VID-MA-1079_manual_PL.pdf#page=4)
 
 ## What “local” means here
 

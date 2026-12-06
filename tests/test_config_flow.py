@@ -150,7 +150,7 @@ async def test_external_gate_options_validate_store_and_disable(hass, credential
     registry = er.async_get(hass)
     sensor = registry.async_get_or_create("binary_sensor", "test", "contact", suggested_object_id="monitor_contact")
     gate = registry.async_get_or_create("cover", "test", "gate", suggested_object_id="driveway")
-    options = {"audio": False, "local_unlock": True, "gate_enabled": True}
+    options = {"audio": False, "local_unlock": True, "gate_enabled": True, "gate_source": "contact"}
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(result["flow_id"], options)
@@ -178,3 +178,34 @@ async def test_external_gate_options_validate_store_and_disable(hass, credential
     result = await hass.config_entries.options.async_configure(result["flow_id"], {**options, "gate_enabled": False})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options == {**options, "gate_enabled": False}
+
+
+async def test_switch_legacy_contact_to_lan_without_reselecting_target(hass, credentials):
+    registry = er.async_get(hass)
+    target = registry.async_get_or_create("cover", "test", "gate", suggested_object_id="driveway")
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=credentials,
+        options={
+            "gate_enabled": True,
+            "gate_input": "binary_sensor.monitor_contact",
+            "gate_input_inverted": True,
+            "gate_target": target.id,
+        },
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["data_schema"]({})["gate_source"] == "contact"
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"gate_source": "lan"})
+    assert result["step_id"] == "external_gate"
+    fields = {str(field): field for field in result["data_schema"].schema}
+    assert fields.keys() == {"gate_target"}
+    assert fields["gate_target"].description["suggested_value"] == target.entity_id
+
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"gate_target": target.entity_id})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["gate_source"] == "lan"
+    assert entry.options["gate_target"] == target.id
+    assert "gate_input" not in entry.options
+    assert "gate_input_inverted" not in entry.options

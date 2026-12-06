@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0b3 — 2026-12-06
+
+- Add **Gate 2 via LAN** as a source for the external gate action. Three presses
+  on the tested XIRAN OR-VID-MA-1079/B each produced a local DP 233 pulse.
+- Use one event per pulse. Existing contact sensor configurations retain their
+  source and the opening action remains opt-in.
+
 ## 0.2.0b2 — 2026-12-06
 
 - Add opt-in external gate control from a Home Assistant binary sensor connected

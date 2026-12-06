@@ -1,4 +1,4 @@
-"""Forward a physical gate contact to an explicitly configured HA entity."""
+"""Forward the selected Gate 2 input to an explicitly configured HA entity."""
 
 import asyncio
 import logging
@@ -9,9 +9,18 @@ from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON, STATE_UNAVA
 from homeassistant.core import Context, CoreState, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_state_change_event
 
-from .const import CONF_GATE_ENABLED, CONF_GATE_INPUT, CONF_GATE_INPUT_INVERTED, CONF_GATE_TARGET, GATE_TARGET_ACTIONS
+from .const import (
+    CONF_GATE_ENABLED,
+    CONF_GATE_INPUT,
+    CONF_GATE_INPUT_INVERTED,
+    CONF_GATE_SOURCE,
+    CONF_GATE_TARGET,
+    GATE_SOURCE_LAN,
+    GATE_TARGET_ACTIONS,
+)
 
 _LOGGER = logging.getLogger(__name__)
 _MIN_PRESS_INTERVAL = 2.0
@@ -23,16 +32,11 @@ def async_setup_gate_input(hass: HomeAssistant, entry: ConfigEntry) -> None:
     if not options.get(CONF_GATE_ENABLED, False):
         return
 
-    source_ref = options.get(CONF_GATE_INPUT)
     target_ref = options.get(CONF_GATE_TARGET)
-    if not source_ref or not target_ref:
+    if not target_ref:
         return
 
     registry = er.async_get(hass)
-    if (source := er.async_resolve_entity_id(registry, source_ref)) is None:
-        return
-
-    idle, pressed = (STATE_ON, STATE_OFF) if options.get(CONF_GATE_INPUT_INVERTED) else (STATE_OFF, STATE_ON)
     last_press = float("-inf")
     opening: asyncio.Task[None] | None = None
 
@@ -43,19 +47,9 @@ def async_setup_gate_input(hass: HomeAssistant, entry: ConfigEntry) -> None:
             _LOGGER.warning("Could not run the external gate action for %s: %s", target, error)
 
     @callback
-    def on_input_change(event: Event[EventStateChangedData]) -> None:
+    def on_gate_request(context: Context | None = None) -> None:
         nonlocal last_press, opening
-        old_state = event.data["old_state"]
-        new_state = event.data["new_state"]
-        if (
-            hass.state is not CoreState.running
-            or entry.state is not ConfigEntryState.LOADED
-            or old_state is None
-            or new_state is None
-            or old_state.state != idle
-            or new_state.state != pressed
-            or er.async_resolve_entity_id(registry, source_ref) != source
-        ):
+        if hass.state is not CoreState.running or entry.state is not ConfigEntryState.LOADED:
             return
 
         now = monotonic()
@@ -74,11 +68,33 @@ def async_setup_gate_input(hass: HomeAssistant, entry: ConfigEntry) -> None:
             return
 
         last_press = now
-        context = Context(parent_id=new_state.context.id, user_id=new_state.context.user_id)
         opening = entry.async_create_background_task(
             hass,
-            open_gate(domain, action, target, context),
+            open_gate(domain, action, target, context or Context()),
             "Open external gate",
         )
+
+    if options.get(CONF_GATE_SOURCE) == GATE_SOURCE_LAN:
+        entry.async_on_unload(async_dispatcher_connect(hass, entry.runtime_data.gate_2_signal, on_gate_request))
+        return
+
+    source_ref = options.get(CONF_GATE_INPUT)
+    if not source_ref or (source := er.async_resolve_entity_id(registry, source_ref)) is None:
+        return
+
+    idle, pressed = (STATE_ON, STATE_OFF) if options.get(CONF_GATE_INPUT_INVERTED) else (STATE_OFF, STATE_ON)
+
+    @callback
+    def on_input_change(event: Event[EventStateChangedData]) -> None:
+        old_state = event.data["old_state"]
+        new_state = event.data["new_state"]
+        if (
+            old_state is not None
+            and new_state is not None
+            and old_state.state == idle
+            and new_state.state == pressed
+            and er.async_resolve_entity_id(registry, source_ref) == source
+        ):
+            on_gate_request(Context(parent_id=new_state.context.id, user_id=new_state.context.user_id))
 
     entry.async_on_unload(async_track_state_change_event(hass, source, on_input_change))

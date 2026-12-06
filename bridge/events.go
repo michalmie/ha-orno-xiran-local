@@ -12,31 +12,36 @@ import (
 	"github.com/michalmie/ha-orno-xiran-local/bridge/internal/lan"
 )
 
-// DP 154 is Tuya's read-only doorbell-picture report, observed on this XIRAN.
-// A coordinated physical press test remains pending. Never export image data.
-type ringDetector struct {
-	seen     map[[32]byte]time.Time
-	received time.Time
+// Preserve event history across LAN reconnects.
+type statusDetector struct {
+	seen       map[[32]byte]time.Time
+	lastRing   time.Time
+	gateActive bool
 }
 
-func (d *ringDetector) accept(command uint32, payload []byte, now time.Time) bool {
+func (d *statusDetector) accept(command uint32, payload []byte, now time.Time) (ring, gate2 bool) {
 	if command != 8 {
-		return false
+		return false, false
 	} // unsolicited STATUS only, never query replies
 	var message struct {
 		DPS map[string]json.RawMessage `json:"dps"`
 		T   json.RawMessage            `json:"t"`
 	}
 	if json.Unmarshal(payload, &message) != nil {
-		return false
+		return false, false
 	}
+	return d.acceptRing(message.DPS["154"], message.T, now), d.acceptGate2(message.DPS["233"])
+}
+
+// DP 154 is Tuya's doorbell-picture report. Never export image data.
+func (d *statusDetector) acceptRing(image, timestamp json.RawMessage, now time.Time) bool {
 	var picture string
-	if json.Unmarshal(message.DPS["154"], &picture) != nil || picture == "" {
+	if json.Unmarshal(image, &picture) != nil || picture == "" {
 		return false
 	}
-	raw := string(message.T)
+	raw := string(timestamp)
 	var quoted string
-	if json.Unmarshal(message.T, &quoted) == nil {
+	if json.Unmarshal(timestamp, &quoted) == nil {
 		raw = quoted
 	}
 	_, err := strconv.ParseInt(raw, 10, 64)
@@ -51,7 +56,7 @@ func (d *ringDetector) accept(command uint32, payload []byte, now time.Time) boo
 	if _, seen := d.seen[digest]; seen {
 		return false
 	}
-	if !d.received.IsZero() && now.Sub(d.received) < 2*time.Second {
+	if !d.lastRing.IsZero() && now.Sub(d.lastRing) < 2*time.Second {
 		return false
 	}
 	if d.seen == nil {
@@ -68,12 +73,25 @@ func (d *ringDetector) accept(command uint32, payload []byte, now time.Time) boo
 		}
 		delete(d.seen, oldest)
 	}
-	d.seen[digest], d.received = now, now
+	d.seen[digest], d.lastRing = now, now
 	return true
 }
 
+// The XIRAN OR-VID-MA-1079/B reports a boolean DP 233 pulse for Gate 2.
+func (d *statusDetector) acceptGate2(state json.RawMessage) bool {
+	switch string(state) {
+	case "true":
+		wasActive := d.gateActive
+		d.gateActive = true
+		return !wasActive
+	case "false":
+		d.gateActive = false
+	}
+	return false
+}
+
 func monitorEvents(ctx context.Context, cfg config, out *reporter) {
-	detector := &ringDetector{}
+	detector := &statusDetector{}
 	delay := 2 * time.Second
 	for ctx.Err() == nil {
 		connected := listenEvents(ctx, cfg, out, detector)
@@ -93,7 +111,7 @@ func monitorEvents(ctx context.Context, cfg config, out *reporter) {
 	}
 }
 
-func listenEvents(ctx context.Context, cfg config, out *reporter, detector *ringDetector) bool {
+func listenEvents(ctx context.Context, cfg config, out *reporter, detector *statusDetector) bool {
 	version, _ := lan.ParseVersion(cfg.Protocol)
 	setup, cancel := context.WithTimeout(ctx, 12*time.Second)
 	session, err := lan.Dial(setup, cfg.Host, cfg.DeviceID, cfg.LocalKey, version)
@@ -112,8 +130,15 @@ func listenEvents(ctx context.Context, cfg config, out *reporter, detector *ring
 		if err != nil && !(errors.As(err, &networkError) && networkError.Timeout()) {
 			return true
 		}
-		if err == nil && detector.accept(header.Cmd, payload, time.Now()) {
-			out.emit(map[string]any{"type": "doorbell", "event_type": "ring", "timestamp": time.Now().UTC().Format(time.RFC3339Nano)})
+		if err == nil {
+			now := time.Now()
+			ring, gate2 := detector.accept(header.Cmd, payload, now)
+			if ring {
+				out.emit(map[string]any{"type": "doorbell", "event_type": "ring", "timestamp": now.UTC().Format(time.RFC3339Nano)})
+			}
+			if gate2 {
+				out.emit(map[string]any{"type": "gate_2"})
+			}
 		}
 		if !time.Now().Before(heartbeat) {
 			if session.Heartbeat() != nil {

@@ -31,6 +31,18 @@ both HA and the child enforce the opt-in. Unknown commands and rapid repeated
 requests cannot issue device commands. Credentials are not copied into command
 arguments or dashboard configuration. There is no new network control endpoint.
 
+## Gate 2 reports
+
+On 6 December 2026, a read-only LAN session observed six unsolicited command 8
+reports from the tested OR-VID-MA-1079/B. Three presses of **Gate 2** each produced
+a boolean DP 233 `true` followed about two seconds later by `false`. The bridge
+emits one event at the start of each pulse and tracks the release across LAN
+reconnects. The configured Home Assistant action stays disabled until selected
+in the integration options. The test listener issued no datapoint writes.
+The report indicates Gate 2 activation. The monitor's `App_unlock` setting can
+also route app commands to that output. If you use that setting, include the app
+in the initial notification test.
+
 ## Remaining two-way speech work
 
 The upstream protocol research identifies native IOCtrl command 8 as the

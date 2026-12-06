@@ -1,4 +1,4 @@
-"""Exercise the monitor contact against a real HA config entry and service registry."""
+"""Exercise Gate 2 against a real HA config entry and service registry."""
 
 from unittest.mock import AsyncMock, patch
 
@@ -91,3 +91,52 @@ async def test_external_gate_only_runs_on_fresh_contact(hass, credentials, monke
     hass.states.async_set(contact, pressed)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+async def test_lan_gate_2_preserves_opt_in_and_forwards_only_live_bridge_events(
+    hass, credentials, monkeypatch, enabled
+):
+    now = 100.0
+    monkeypatch.setattr(gate, "monotonic", lambda: now)
+    target = "cover.driveway"
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=credentials,
+        options={"gate_enabled": enabled, "gate_source": "lan", "gate_target": target},
+    )
+    entry.add_to_hass(hass)
+    runtime = XiranRuntime(hass, entry.entry_id, credentials)
+    runtime.async_start = AsyncMock()
+    runtime.async_stop = AsyncMock()
+    calls = async_mock_service(hass, "cover", "open_cover")
+    hass.states.async_set(target, "closed")
+
+    hass.set_state(CoreState.starting)
+    with patch("custom_components.orno_xiran_local.XiranRuntime", return_value=runtime):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+    runtime._message({"type": "events_status", "connected": True})
+    runtime._message({"type": "gate_2"})
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert not calls
+
+    hass.set_state(CoreState.running)
+    runtime._message({"type": "events_status", "connected": False})
+    runtime._message({"type": "gate_2"})
+    runtime._message({"type": "events_status", "connected": True})
+    runtime._message({"type": "doorbell", "event_type": "ring"})
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert not calls
+
+    runtime._message({"type": "gate_2"})
+    runtime._message({"type": "gate_2"})
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(calls) == int(enabled)
+    if enabled:
+        assert calls[0].data == {"entity_id": target}
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    now += 3
+    runtime._message({"type": "gate_2"})
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(calls) == int(enabled)

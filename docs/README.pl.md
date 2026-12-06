@@ -53,22 +53,23 @@ Integracja nie zapisuje nagrań.
 
 ## Otwieranie osobnej bramy z monitora
 
-W modelu OR-VID-MA-1079/B ikona **Brama 2** na monitorze steruje wyjściem
-bezpotencjałowym. Podłącz je do modułu z wejściem na suchy styk, np. z ESPHome,
-który udostępnia w Home Assistant czujnik binarny (`binary_sensor`). Sprawdź,
-czy czujnik zmienia stan po dotknięciu ikony. Napęd może nadal korzystać ze
-swojej integracji w HA, np. Zigbee. [Instrukcja ORNO, str. 4–9](https://files.orno.pl/support/ManualsUserPDF/ORNO/PL/OR-VID-MA-1079_manual_PL.pdf#page=4)
-
-1. W **ORNO XIRAN Local → Konfiguruj** włącz opcję **Steruj osobną bramą przez wejście stykowe**.
-2. Wybierz czujnik styku. Domyślne wyzwolenie to `off` → `on`. Jeśli naciśnięcie
-   zmienia stan czujnika z `on` na `off`, wybierz odwrócone wyzwalanie.
+1. W **ORNO XIRAN Local → Konfiguruj** włącz opcję **Steruj osobną bramą**.
+2. Jako źródło wybierz **Brama 2 przez LAN**. Integracja korzysta z istniejącego
+   połączenia z monitorem. Trzy dotknięcia ikony na testowanym OR-VID-MA-1079/B
+   dały trzy lokalne impulsy DP 233. Inne modele i wersje oprogramowania mogą
+   raportować inaczej.
 3. Wybierz bramę (`cover`), przycisk (`button`) lub skrypt (`script`). Skrypt
    pozwala np. wysłać krótki impuls na przekaźnik albo sprawdzić, czy brama jest zamknięta.
 
-Opcja jest domyślnie wyłączona. Rozpoznaje zmianę między `on` i `off` podczas
-pracy HA i pomija powtórzenia w ciągu dwóch sekund. Po zmianie identyfikatora
-czujnika przeładuj integrację. Przy pierwszej próbie jako cel możesz wskazać
-skrypt z powiadomieniem, a po sprawdzeniu sygnału wybrać bramę.
+Opcja jest domyślnie wyłączona i pomija powtórzenia w ciągu dwóch sekund. Na
+pierwszą próbę wybierz skrypt wysyłający powiadomienie i dotknij **Brama 2**.
+Po sprawdzeniu sygnału jako cel możesz wskazać bramę Zigbee.
+
+Jeśli korzystasz już z modułu podłączonego do styku monitora, wybierz
+**Zewnętrzny czujnik styku** i wskaż jego `binary_sensor`. Domyślne wyzwolenie
+to `off` → `on`. Odwróć je, jeśli naciśnięcie zmienia stan z `on` na `off`.
+Po zmianie identyfikatora czujnika przeładuj integrację.
+[Instrukcja ORNO, str. 4–9](https://files.orno.pl/support/ManualsUserPDF/ORNO/PL/OR-VID-MA-1079_manual_PL.pdf#page=4)
 
 ## Tryb lokalny i ograniczenia
 
