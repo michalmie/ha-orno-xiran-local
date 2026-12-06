@@ -6,6 +6,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_EMAIL, CONF_HOST, CONF_NAME, CONF_PASSWORD
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 
 from .cloud import ProvisioningError, async_get_credentials, async_login_and_list
@@ -13,6 +14,10 @@ from .const import (
     CONF_AUDIO,
     CONF_COUNTRY_CODE,
     CONF_DEVICE_ID,
+    CONF_GATE_ENABLED,
+    CONF_GATE_INPUT,
+    CONF_GATE_INPUT_INVERTED,
+    CONF_GATE_TARGET,
     CONF_LOCAL_KEY,
     CONF_LOCAL_UNLOCK,
     CONF_P2P_PASSWORD,
@@ -22,6 +27,7 @@ from .const import (
     DEFAULT_AUDIO,
     DEFAULT_PROTOCOL,
     DOMAIN,
+    GATE_TARGET_ACTIONS,
     REGIONS,
 )
 from .discovery import async_discover_host
@@ -184,21 +190,62 @@ class XiranConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 class XiranOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
+        options = self.config_entry.options
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            self._options = {**options, **user_input}
+            if self._options.get(CONF_GATE_ENABLED, False):
+                return await self.async_step_external_gate()
+            for key in (CONF_GATE_INPUT, CONF_GATE_INPUT_INVERTED, CONF_GATE_TARGET):
+                self._options.pop(key, None)
+            return self.async_create_entry(data=self._options)
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
                 {
                     vol.Required(
                         CONF_AUDIO,
-                        default=self.config_entry.options.get(
-                            CONF_AUDIO, self.config_entry.data.get(CONF_AUDIO, DEFAULT_AUDIO)
-                        ),
+                        default=options.get(CONF_AUDIO, self.config_entry.data.get(CONF_AUDIO, DEFAULT_AUDIO)),
                     ): bool,
-                    vol.Required(
-                        CONF_LOCAL_UNLOCK, default=self.config_entry.options.get(CONF_LOCAL_UNLOCK, False)
-                    ): bool,
+                    vol.Required(CONF_LOCAL_UNLOCK, default=options.get(CONF_LOCAL_UNLOCK, False)): bool,
+                    vol.Required(CONF_GATE_ENABLED, default=options.get(CONF_GATE_ENABLED, False)): bool,
                 }
             ),
+        )
+
+    async def async_step_external_gate(self, user_input=None):
+        registry = er.async_get(self.hass)
+        errors = {}
+        entities = {CONF_GATE_INPUT: ["binary_sensor"], CONF_GATE_TARGET: list(GATE_TARGET_ACTIONS)}
+        if user_input is not None:
+            saved = dict(user_input)
+            for key, domains in entities.items():
+                reference = user_input[key]
+                registered = registry.async_get(reference)
+                entity_id = registered.entity_id if registered else reference
+                if entity_id.partition(".")[0] not in domains or (
+                    registered.disabled if registered else self.hass.states.get(entity_id) is None
+                ):
+                    errors[key] = "invalid_gate_entity"
+                elif registered:
+                    saved[key] = registered.id
+            if not errors:
+                return self.async_create_entry(data={**self._options, **saved})
+
+        current = self._options if user_input is None else user_input
+        schema = vol.Schema(
+            {
+                **{
+                    vol.Required(key): selector.EntitySelector(selector.EntitySelectorConfig(domain=domains))
+                    for key, domains in entities.items()
+                },
+                vol.Required(CONF_GATE_INPUT_INVERTED, default=current.get(CONF_GATE_INPUT_INVERTED, False)): bool,
+            }
+        )
+        defaults = {
+            key: entity_id
+            for key in entities
+            if (reference := current.get(key)) and (entity_id := er.async_resolve_entity_id(registry, reference))
+        }
+        return self.async_show_form(
+            step_id="external_gate", data_schema=self.add_suggested_values_to_schema(schema, defaults), errors=errors
         )

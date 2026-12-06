@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0b2 — 2026-12-06
+
+- Add opt-in external gate control from a Home Assistant binary sensor connected
+  to the monitor's dry contact. Open a cover, press a button or run a script.
+- Support either contact polarity. Require a fresh input edge while Home Assistant
+  is running and ignore repeat edges within two seconds.
+
+External gate control was tested in Home Assistant with simulated inputs. The
+physical monitor contact and gate installation still need an on-site test.
+
 ## 0.2.0b1 — 2026-11-30
 
 - Add a native HA doorbell event entity using read-only local DP 154 reports.

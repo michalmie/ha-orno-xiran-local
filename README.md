@@ -21,6 +21,7 @@ Other Tuya doorphones and firmware versions are not confirmed compatible.
 | Local doorbell events | Beta: native HA event from LAN DP 154 reports |
 | Microphone / outgoing speech | Not implemented |
 | Local door or gate opening | Beta, opt-in: DP 148; physical verification pending |
+| External gate control from the monitor | Optional Home Assistant contact input |
 | Restarting the device with its WAN access blocked | Not yet verified |
 
 ## Requirements
@@ -102,6 +103,27 @@ HA/Tuya opening actions are not automatically replaced by this beta.
 Two-way speech is still pending: the native speaker control is known, but the
 outgoing KCP audio framing/channel must be captured from the original app before
 a microphone control can be implemented and validated.
+
+## Open an external gate from the monitor
+
+For the XIRAN OR-VID-MA-1079/B, **Gate 2** on the indoor monitor operates a
+dry contact. Connect that output to a module with a dry-contact input that
+provides a `binary_sensor` in Home Assistant. For example, an ESPHome module
+can report the contact without a cable from the monitor to the gate motor.
+Check that the sensor changes state when you tap **Gate 2**.
+[ORNO installation manual, pp. 4–9](https://files.orno.pl/support/ManualsUserPDF/ORNO/PL/OR-VID-MA-1079_manual_PL.pdf#page=4)
+
+1. In **ORNO XIRAN Local → Configure**, enable **Control an external gate from a contact input**.
+2. Select the contact sensor. The default trigger is `off` → `on`. Enable the
+   inverted option if the sensor reports `on` → `off` when you tap the icon.
+3. Select a `cover` to open, a `button` to press or a `script` to run. Use a
+   script for a relay that needs a pulse or for custom opening conditions.
+
+The monitored input and gate can belong to any HA integration. The option starts
+disabled. It reacts to a change between `on` and `off` while HA is running and
+ignores repeat edges within two seconds. If you rename the input entity, reload
+the ORNO XIRAN Local integration. For a first check, select a script that makes a
+notification and tap **Gate 2**, then select the real gate once the input is verified.
 
 ## What “local” means here
 

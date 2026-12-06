@@ -31,7 +31,7 @@ import (
 	"github.com/michalmie/ha-orno-xiran-local/bridge/internal/lan"
 )
 
-var version = "0.2.0b1"
+var version = "0.2.0b2"
 
 type config struct {
 	Host        string `json:"host"`

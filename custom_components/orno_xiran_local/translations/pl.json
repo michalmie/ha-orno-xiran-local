@@ -91,10 +91,28 @@
         "title": "Opcje domofonu",
         "data": {
           "audio": "Odbieraj dźwięk",
-          "local_unlock": "Włącz lokalne otwieranie (eksperymentalne, DP 148)"
+          "local_unlock": "Włącz lokalne otwieranie (eksperymentalne, DP 148)",
+          "gate_enabled": "Steruj osobną bramą przez wejście stykowe"
         },
         "description": "Otwieranie lokalne jest eksperymentalne i dotyczy przekaźnika DP 148. Pozostaw wyłączone do czasu testu fizycznego przy furtce."
+      },
+      "external_gate": {
+        "title": "Sterowanie osobną bramą",
+        "description": "Połącz wyjście bezpotencjałowe monitora (Brama 2 w XIRAN) z modułem, który udostępnia stan styku jako czujnik binarny w Home Assistant. Wybierz czujnik i encję, którą ma uruchamiać.",
+        "data": {
+          "gate_input": "Czujnik styku monitora",
+          "gate_target": "Brama, przycisk lub skrypt",
+          "gate_input_inverted": "Wyzwalaj po zmianie stanu czujnika z włączonego na wyłączony"
+        },
+        "data_description": {
+          "gate_input": "Wybierz czujnik przeznaczony do odczytu styku monitora.",
+          "gate_target": "Wybierz bramę do otwarcia, przycisk do naciśnięcia lub skrypt do uruchomienia.",
+          "gate_input_inverted": "Pozostaw wyłączone, jeśli naciśnięcie zmienia stan czujnika z wyłączonego na włączony."
+        }
       }
+    },
+    "error": {
+      "invalid_gate_entity": "Wybierz istniejącą, włączoną encję wskazanego typu."
     }
   },
   "entity": {

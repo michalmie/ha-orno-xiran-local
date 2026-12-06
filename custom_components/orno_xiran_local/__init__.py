@@ -6,6 +6,7 @@ from homeassistant.core import Event, HomeAssistant
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 
 from .const import PLATFORMS
+from .gate import async_setup_gate_input
 from .runtime import BridgeError, XiranRuntime
 
 type XiranConfigEntry = ConfigEntry[XiranRuntime]
@@ -28,6 +29,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: XiranConfigEntry) -> boo
     entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, stop_bridge))
     try:
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        async_setup_gate_input(hass, entry)
     except Exception:
         await runtime.async_stop()
         raise

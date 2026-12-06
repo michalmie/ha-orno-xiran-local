@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, patch
 
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.orno_xiran_local.cloud import CameraCandidate, ProvisioningError, ProvisioningSession
@@ -141,3 +142,39 @@ async def test_reconfigure_keeps_blank_keys(hass, credentials):
         assert entry.data["host"] == "192.168.8.21"
         assert entry.data["local_key"] == credentials["local_key"]
         assert entry.data["p2p_password"] == credentials["p2p_password"]
+
+
+async def test_external_gate_options_validate_store_and_disable(hass, credentials):
+    entry = MockConfigEntry(domain=DOMAIN, data=credentials, options={"local_unlock": True})
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    sensor = registry.async_get_or_create("binary_sensor", "test", "contact", suggested_object_id="monitor_contact")
+    gate = registry.async_get_or_create("cover", "test", "gate", suggested_object_id="driveway")
+    options = {"audio": False, "local_unlock": True, "gate_enabled": True}
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], options)
+    assert result["step_id"] == "external_gate"
+
+    selection = {"gate_input": sensor.entity_id, "gate_target": "cover.missing", "gate_input_inverted": True}
+    result = await hass.config_entries.options.async_configure(result["flow_id"], selection)
+    assert result["errors"] == {"gate_target": "invalid_gate_entity"}
+    assert entry.options == {"local_unlock": True}
+
+    selection["gate_target"] = gate.entity_id
+    result = await hass.config_entries.options.async_configure(result["flow_id"], selection)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options == {**options, "gate_input": sensor.id, "gate_target": gate.id, "gate_input_inverted": True}
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], options)
+    assert result["step_id"] == "external_gate"
+    fields = {str(field): field for field in result["data_schema"].schema}
+    assert fields["gate_input"].description["suggested_value"] == sensor.entity_id
+    assert fields["gate_target"].description["suggested_value"] == gate.entity_id
+    assert fields["gate_input_inverted"].default() is True
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {**options, "gate_enabled": False})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options == {**options, "gate_enabled": False}
