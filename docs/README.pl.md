@@ -58,12 +58,15 @@ Integracja nie zapisuje nagrań.
    połączenia z monitorem. Trzy dotknięcia ikony na testowanym OR-VID-MA-1079/B
    dały trzy lokalne impulsy DP 233. Inne modele i wersje oprogramowania mogą
    raportować inaczej.
-3. Wybierz bramę (`cover`), przycisk (`button`) lub skrypt (`script`). Skrypt
-   pozwala np. wysłać krótki impuls na przekaźnik albo sprawdzić, czy brama jest zamknięta.
+3. Wybierz bramę (`cover`), przełącznik impulsowy (`switch`), przycisk (`button`)
+   lub skrypt (`script`).
 
-Opcja jest domyślnie wyłączona i pomija powtórzenia w ciągu dwóch sekund. Na
-pierwszą próbę wybierz skrypt wysyłający powiadomienie i dotknij **Brama 2**.
-Po sprawdzeniu sygnału jako cel możesz wskazać bramę Zigbee.
+Jeśli wybierzesz przełącznik impulsowy i jego urządzenie ma dokładnie jeden
+kontaktron bramy garażowej, integracja dobierze go automatycznie. W pozostałych
+przypadkach wybierz czujnik położenia w następnym kroku. Czujnik musi zgłaszać
+`off` przy fizycznie zamkniętej bramie. Integracja wyzwala ruch tylko w tym stanie
+i przez dziesięć sekund od wysłania impulsu pomija powtórzenia. Dla pozostałych
+typów celu obowiązuje odstęp dwóch sekund. Opcja otwierania jest domyślnie wyłączona.
 
 Jeśli korzystasz już z modułu podłączonego do styku monitora, wybierz
 **Zewnętrzny czujnik styku** i wskaż jego `binary_sensor`. Domyślne wyzwolenie

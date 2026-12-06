@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.const import CONF_EMAIL, CONF_HOST, CONF_NAME, CONF_PASSWORD
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
@@ -14,6 +15,7 @@ from .const import (
     CONF_AUDIO,
     CONF_COUNTRY_CODE,
     CONF_DEVICE_ID,
+    CONF_GATE_CLOSED_SENSOR,
     CONF_GATE_ENABLED,
     CONF_GATE_INPUT,
     CONF_GATE_INPUT_INVERTED,
@@ -202,6 +204,7 @@ class XiranOptionsFlow(config_entries.OptionsFlow):
                 self._options.pop(CONF_GATE_INPUT_INVERTED, None)
             if enabled:
                 return await self.async_step_external_gate()
+            self._options.pop(CONF_GATE_CLOSED_SENSOR, None)
             self._options.pop(CONF_GATE_TARGET, None)
             return self.async_create_entry(data=self._options)
         default_source = GATE_SOURCE_CONTACT if options.get(CONF_GATE_INPUT) else GATE_SOURCE_LAN
@@ -236,17 +239,23 @@ class XiranOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             saved = dict(user_input)
             for key, domains in entities.items():
-                reference = user_input[key]
-                registered = registry.async_get(reference)
-                entity_id = registered.entity_id if registered else reference
-                if entity_id.partition(".")[0] not in domains or (
-                    registered.disabled if registered else self.hass.states.get(entity_id) is None
-                ):
+                reference = self._gate_entity_reference(registry, user_input[key], domains)
+                if reference is None:
                     errors[key] = "invalid_gate_entity"
-                elif registered:
-                    saved[key] = registered.id
+                else:
+                    saved[key] = reference
             if not errors:
-                return self.async_create_entry(data={**self._options, **saved})
+                if saved[CONF_GATE_TARGET] != self._options.get(CONF_GATE_TARGET):
+                    self._options.pop(CONF_GATE_CLOSED_SENSOR, None)
+                self._options.update(saved)
+                target = er.async_resolve_entity_id(registry, saved[CONF_GATE_TARGET])
+                if target and target.startswith("switch."):
+                    if (sensor := self._paired_gate_sensor(registry)) is None:
+                        return await self.async_step_gate_position()
+                    self._options[CONF_GATE_CLOSED_SENSOR] = sensor
+                else:
+                    self._options.pop(CONF_GATE_CLOSED_SENSOR, None)
+                return self.async_create_entry(data=self._options)
 
         current = self._options if user_input is None else user_input
         fields = {
@@ -264,4 +273,52 @@ class XiranOptionsFlow(config_entries.OptionsFlow):
             step_id="external_gate",
             data_schema=self.add_suggested_values_to_schema(vol.Schema(fields), defaults),
             errors=errors,
+        )
+
+    def _gate_entity_reference(self, registry: er.EntityRegistry, reference: str, domains: list[str]) -> str | None:
+        registered = registry.async_get(reference)
+        if registered is not None:
+            return registered.id if not registered.disabled and registered.domain in domains else None
+        state = self.hass.states.get(reference)
+        return reference if state is not None and state.domain in domains else None
+
+    def _paired_gate_sensor(self, registry: er.EntityRegistry) -> str | None:
+        target = registry.async_get(self._options[CONF_GATE_TARGET])
+        if target is None or target.device_id is None:
+            return None
+        source = self._options.get(CONF_GATE_INPUT)
+        candidates = [
+            entity.id
+            for entity in er.async_entries_for_device(registry, target.device_id)
+            if entity.domain == "binary_sensor"
+            and (entity.device_class or entity.original_device_class) == BinarySensorDeviceClass.GARAGE_DOOR
+            and entity.id != source
+        ]
+        return candidates[0] if len(candidates) == 1 else None
+
+    async def async_step_gate_position(self, user_input=None):
+        registry = er.async_get(self.hass)
+        errors = {}
+        if user_input is not None:
+            reference = self._gate_entity_reference(registry, user_input[CONF_GATE_CLOSED_SENSOR], ["binary_sensor"])
+            if reference is None or reference == self._options.get(CONF_GATE_INPUT):
+                errors[CONF_GATE_CLOSED_SENSOR] = "invalid_gate_position_sensor"
+            else:
+                return self.async_create_entry(data={**self._options, CONF_GATE_CLOSED_SENSOR: reference})
+
+        saved = self._options.get(CONF_GATE_CLOSED_SENSOR)
+        defaults = {}
+        if user_input is not None:
+            defaults = user_input
+        elif saved and (entity_id := er.async_resolve_entity_id(registry, saved)):
+            defaults[CONF_GATE_CLOSED_SENSOR] = entity_id
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_GATE_CLOSED_SENSOR): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain="binary_sensor")
+                )
+            }
+        )
+        return self.async_show_form(
+            step_id="gate_position", data_schema=self.add_suggested_values_to_schema(schema, defaults), errors=errors
         )

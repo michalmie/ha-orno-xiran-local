@@ -4,7 +4,7 @@ from homeassistant.const import Platform
 
 DOMAIN = "orno_xiran_local"
 NAME = "ORNO XIRAN Local"
-VERSION = "0.2.0b3"
+VERSION = "0.2.0b4"
 PLATFORMS = [Platform.CAMERA, Platform.BINARY_SENSOR, Platform.SENSOR, Platform.EVENT, Platform.BUTTON]
 CONF_DEVICE_ID = "device_id"
 CONF_LOCAL_KEY = "local_key"
@@ -13,6 +13,7 @@ CONF_UID = "uid"
 CONF_PROTOCOL = "protocol"
 CONF_AUDIO = "audio"
 CONF_LOCAL_UNLOCK = "local_unlock"
+CONF_GATE_CLOSED_SENSOR = "gate_closed_sensor"
 CONF_GATE_ENABLED = "gate_enabled"
 CONF_GATE_INPUT = "gate_input"
 CONF_GATE_INPUT_INVERTED = "gate_input_inverted"
@@ -20,7 +21,7 @@ CONF_GATE_SOURCE = "gate_source"
 CONF_GATE_TARGET = "gate_target"
 GATE_SOURCE_CONTACT = "contact"
 GATE_SOURCE_LAN = "lan"
-GATE_TARGET_ACTIONS = {"cover": "open_cover", "button": "press", "script": "turn_on"}
+GATE_TARGET_ACTIONS = {"cover": "open_cover", "button": "press", "script": "turn_on", "switch": "toggle"}
 CONF_REGION = "region"
 CONF_COUNTRY_CODE = "country_code"
 DEFAULT_PROTOCOL = "3.3"

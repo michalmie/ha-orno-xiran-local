@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0b4 — 2026-12-06
+
+- Select a pulse-operated switch as the gate target directly in the integration
+  options. When the switch already has one garage-door contact sensor on the
+  same device, the integration selects it automatically.
+- Toggle the switch only when its contact sensor reports closed. Ignore repeat
+  requests for ten seconds after sending the command.
+
 ## 0.2.0b3 — 2026-12-06
 
 - Add **Gate 2 via LAN** as a source for the external gate action. Three presses

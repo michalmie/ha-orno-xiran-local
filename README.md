@@ -110,12 +110,15 @@ a microphone control can be implemented and validated.
 2. Select **Gate 2 via LAN** as the source. It uses the monitor's existing LAN
    connection. Three physical presses on the tested OR-VID-MA-1079/B each
    produced a local DP 233 pulse. Other models or firmware may report differently.
-3. Select a `cover` to open, a `button` to press or a `script` to run. Use a
-   script for a relay that needs a pulse or for custom opening conditions.
+3. Select a `cover` to open, a pulse-operated `switch`, a `button` to press or
+   a `script` to run.
 
-The action starts disabled and ignores repeat signals within two seconds. For a
-first check, select a script that sends a notification and tap **Gate 2**. After
-verifying the notification, select the real gate.
+For a pulse-operated switch, the integration selects the garage-door contact
+sensor when there is exactly one on the same device. Otherwise, choose the
+position sensor in the next step. It must report `off` when the gate is physically
+closed. The integration toggles the switch only in that state and ignores repeat
+requests for ten seconds after sending the command. The other targets still use
+a two-second interval. The opening action starts disabled.
 
 Existing setups can use **External contact sensor** as the source. Select the
 `binary_sensor` that reads the monitor's dry contact. The default trigger is

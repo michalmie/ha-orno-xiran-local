@@ -2,8 +2,10 @@
 
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -209,3 +211,44 @@ async def test_switch_legacy_contact_to_lan_without_reselecting_target(hass, cre
     assert entry.options["gate_target"] == target.id
     assert "gate_input" not in entry.options
     assert "gate_input_inverted" not in entry.options
+
+
+@pytest.mark.parametrize("contact_count", [0, 1, 2])
+async def test_gate_switch_finds_a_unique_position_sensor_or_asks(hass, credentials, contact_count):
+    entry = MockConfigEntry(domain=DOMAIN, data=credentials)
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, "driveway")})
+    registry = er.async_get(hass)
+    relay = registry.async_get_or_create(
+        "switch", "mqtt", "driveway", device_id=device.id, hidden_by=er.RegistryEntryHider.INTEGRATION
+    )
+    contacts = [
+        registry.async_get_or_create(
+            "binary_sensor",
+            "mqtt",
+            f"driveway_contact_{index}",
+            device_id=device.id,
+            original_device_class="garage_door",
+        )
+        for index in range(contact_count)
+    ]
+    registry.async_get_or_create("binary_sensor", "mqtt", "relay_online", device_id=device.id)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"gate_enabled": True})
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"gate_target": relay.entity_id})
+    if contact_count == 1:
+        sensor_ref = contacts[0].id
+    else:
+        assert result["step_id"] == "gate_position"
+        assert not entry.options
+        sensor_ref = "binary_sensor.separate_gate_sensor"
+        hass.states.async_set(sensor_ref, "off")
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"gate_closed_sensor": sensor_ref}
+        )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["gate_target"] == relay.id
+    assert entry.options["gate_closed_sensor"] == sensor_ref
+    assert entry.options["gate_source"] == "lan"

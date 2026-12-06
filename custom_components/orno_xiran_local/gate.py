@@ -13,6 +13,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import (
+    CONF_GATE_CLOSED_SENSOR,
     CONF_GATE_ENABLED,
     CONF_GATE_INPUT,
     CONF_GATE_INPUT_INVERTED,
@@ -24,6 +25,7 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 _MIN_PRESS_INTERVAL = 2.0
+_SWITCH_PRESS_INTERVAL = 10.0
 
 
 @callback
@@ -37,7 +39,8 @@ def async_setup_gate_input(hass: HomeAssistant, entry: ConfigEntry) -> None:
         return
 
     registry = er.async_get(hass)
-    last_press = float("-inf")
+    closed_sensor_ref = options.get(CONF_GATE_CLOSED_SENSOR)
+    next_press = float("-inf")
     opening: asyncio.Task[None] | None = None
 
     async def open_gate(domain: str, action: str, target: str, context: Context) -> None:
@@ -48,12 +51,12 @@ def async_setup_gate_input(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
     @callback
     def on_gate_request(context: Context | None = None) -> None:
-        nonlocal last_press, opening
+        nonlocal next_press, opening
         if hass.state is not CoreState.running or entry.state is not ConfigEntryState.LOADED:
             return
 
         now = monotonic()
-        if now - last_press < _MIN_PRESS_INTERVAL or (opening is not None and not opening.done()):
+        if now < next_press or (opening is not None and not opening.done()):
             return
 
         target = er.async_resolve_entity_id(registry, target_ref)
@@ -67,7 +70,15 @@ def async_setup_gate_input(hass: HomeAssistant, entry: ConfigEntry) -> None:
         if (action := GATE_TARGET_ACTIONS.get(domain)) is None:
             return
 
-        last_press = now
+        interval = _MIN_PRESS_INTERVAL
+        if domain == "switch":
+            if not closed_sensor_ref or (sensor := er.async_resolve_entity_id(registry, closed_sensor_ref)) is None:
+                return
+            if target_state.state not in (STATE_ON, STATE_OFF) or not hass.states.is_state(sensor, STATE_OFF):
+                return
+            interval = _SWITCH_PRESS_INTERVAL
+
+        next_press = now + interval
         opening = entry.async_create_background_task(
             hass,
             open_gate(domain, action, target, context or Context()),

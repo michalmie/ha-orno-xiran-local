@@ -105,18 +105,26 @@
         "description": "Wybierz encję, którą ma uruchamiać sygnał Brama 2. Jeśli używasz wejścia stykowego, wskaż też jego czujnik binarny w Home Assistant.",
         "data": {
           "gate_input": "Czujnik styku monitora",
-          "gate_target": "Brama, przycisk lub skrypt",
+          "gate_target": "Brama, przełącznik, przycisk lub skrypt",
           "gate_input_inverted": "Wyzwalaj po zmianie stanu czujnika z włączonego na wyłączony"
         },
         "data_description": {
           "gate_input": "Wybierz czujnik przeznaczony do odczytu styku monitora.",
-          "gate_target": "Wybierz bramę do otwarcia, przycisk do naciśnięcia lub skrypt do uruchomienia.",
+          "gate_target": "Wybierz encję sterującą bramą. Jeśli wybierzesz przełącznik wyzwalający ruch, integracja najpierw sprawdzi stan czujnika położenia bramy.",
           "gate_input_inverted": "Pozostaw wyłączone, jeśli naciśnięcie zmienia stan czujnika z wyłączonego na włączony."
+        }
+      },
+      "gate_position": {
+        "title": "Położenie bramy",
+        "description": "Wybierz czujnik, który pokazuje, kiedy brama jest fizycznie zamknięta. Przełącznik zadziała tylko wtedy, gdy czujnik zgłosi stan Zamknięta (off).",
+        "data": {
+          "gate_closed_sensor": "Czujnik położenia bramy"
         }
       }
     },
     "error": {
-      "invalid_gate_entity": "Wybierz istniejącą, włączoną encję wskazanego typu."
+      "invalid_gate_entity": "Wybierz istniejącą, włączoną encję wskazanego typu.",
+      "invalid_gate_position_sensor": "Wybierz włączony czujnik binarny, który monitoruje położenie bramy."
     }
   },
   "selector": {

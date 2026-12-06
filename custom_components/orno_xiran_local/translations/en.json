@@ -105,18 +105,26 @@
         "description": "Choose what the Gate 2 signal should activate. If you selected a contact input, also select its Home Assistant binary sensor.",
         "data": {
           "gate_input": "Contact input",
-          "gate_target": "Gate, button or script",
+          "gate_target": "Gate, switch, button or script",
           "gate_input_inverted": "Trigger when the sensor changes from on to off"
         },
         "data_description": {
           "gate_input": "Use a sensor dedicated to reading the monitor contact.",
-          "gate_target": "Select a cover to open, a button to press or a script to run.",
+          "gate_target": "Select the entity that opens the gate. For a switch that triggers movement, the integration checks a gate contact sensor first.",
           "gate_input_inverted": "Leave off when a press changes the sensor from off to on."
+        }
+      },
+      "gate_position": {
+        "title": "Gate position",
+        "description": "Select the contact sensor that shows when the gate is physically closed. The selected switch will only trigger when this sensor reports Closed (off).",
+        "data": {
+          "gate_closed_sensor": "Gate position sensor"
         }
       }
     },
     "error": {
-      "invalid_gate_entity": "Choose an existing, enabled entity of the indicated type."
+      "invalid_gate_entity": "Choose an existing, enabled entity of the indicated type.",
+      "invalid_gate_position_sensor": "Choose an enabled binary sensor that monitors the gate position."
     }
   },
   "selector": {
