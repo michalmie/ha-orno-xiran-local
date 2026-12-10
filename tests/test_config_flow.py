@@ -152,9 +152,19 @@ async def test_external_gate_options_validate_store_and_disable(hass, credential
     registry = er.async_get(hass)
     sensor = registry.async_get_or_create("binary_sensor", "test", "contact", suggested_object_id="monitor_contact")
     gate = registry.async_get_or_create("cover", "test", "gate", suggested_object_id="driveway")
-    options = {"audio": False, "local_unlock": True, "gate_enabled": True, "gate_source": "contact"}
+    options = {
+        "audio": False,
+        "local_unlock": True,
+        "gate_enabled": True,
+        "gate_source": "contact",
+        "record_on_ring": True,
+        "record_duration": 45,
+    }
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    defaults = result["data_schema"]({})
+    assert defaults["record_on_ring"] is False
+    assert defaults["record_duration"] == 30
     result = await hass.config_entries.options.async_configure(result["flow_id"], options)
     assert result["step_id"] == "external_gate"
 

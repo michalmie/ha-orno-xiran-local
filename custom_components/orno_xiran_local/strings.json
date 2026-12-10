@@ -92,10 +92,13 @@
         "data": {
           "audio": "Receive audio",
           "local_unlock": "Enable local opening (experimental, DP 148)",
+          "record_on_ring": "Record when the doorbell rings",
+          "record_duration": "Clip duration (seconds)",
           "gate_enabled": "Control an external gate",
           "gate_source": "Gate trigger source"
         },
         "data_description": {
+          "record_on_ring": "Save MP4 clips to Home Assistant's media storage when the local doorbell event is received.",
           "gate_source": "Choose Gate 2 via LAN to use the monitor's local reports without an input module."
         },
         "description": "Local opening is experimental and targets the DP 148 accessory relay. Leave it disabled until an owner can verify the physical gate."

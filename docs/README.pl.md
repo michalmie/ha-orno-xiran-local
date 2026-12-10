@@ -45,11 +45,23 @@ wartości. Opcje integracji pozwalają wyłączyć odbiór audio.
 
 Dodaj utworzoną kamerę do standardowej karty kamery HA. Odtwarzanie audio zależy
 od przeglądarki i odtwarzacza strumienia w HA. Połączenie jest uruchamiane na
-żądanie podglądu lub zdjęcia. Odbiornik zwalnia monitor 5 sekund po odłączeniu
+żądanie podglądu, zdjęcia lub nagrania. Odbiornik zwalnia monitor 5 sekund po odłączeniu
 ostatniego odbiorcy; HA może utrzymywać strumień przez około 30 sekund po
 zamknięciu podglądu. Wyłącz wstępne ładowanie strumienia kamery. W trybie
 czuwania czujnik połączenia jest wyłączony, a kamerę nadal można otworzyć.
-Integracja nie zapisuje nagrań.
+
+## Nagrywanie po naciśnięciu dzwonka
+
+W **ORNO XIRAN Local → Konfiguruj** włącz **Nagrywaj po naciśnięciu dzwonka**
+i ustaw **Długość nagrania (sekundy)**. Nagrywanie jest domyślnie wyłączone,
+a domyślna długość klipu to 30 sekund. Gdy domofon prześle lokalne zdarzenie
+dzwonka, Home Assistant uruchamia kamerę na żądanie. Akcja `camera.record`
+zapisuje plik MP4 z datą i godziną w katalogu multimediów Home Assistant, zwykle
+`/media`. Nagrania można odtworzyć w **Multimedia → Moje multimedia**. Karta SD
+nie jest potrzebna.
+
+Kolejne naciśnięcia w trakcie nagrania aktualizują encję zdarzenia dzwonka.
+Nagrania pozostają na dysku do czasu usunięcia.
 
 ## Otwieranie osobnej bramy z monitora
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0b6 — 2026-12-10
+
+- Add **Record when the doorbell rings** in the integration options. Home Assistant
+  records a timestamped MP4 to its media storage using the local camera and ring
+  event. Recording is off by default, with a configurable 30-second clip duration.
+- Start one clip at a time while continuing to publish each local ring event.
+
 ## 0.2.0b5 — 2026-12-06
 
 - Add an opt-in switch toggle mode for gates with an unreliable or missing

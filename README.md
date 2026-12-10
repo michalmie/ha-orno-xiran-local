@@ -19,6 +19,7 @@ Other Tuya doorphones and firmware versions are not confirmed compatible.
 | Manual credentials with no cloud requests | Implemented |
 | Connection and resolution entities | Implemented |
 | Local doorbell events | Beta: native HA event from LAN DP 154 reports |
+| Record on ring | Opt-in MP4 recording to HA media storage |
 | Microphone / outgoing speech | Not implemented |
 | Local door or gate opening | Beta, opt-in: DP 148; physical verification pending |
 | External gate control from the monitor | Opt-in via local Gate 2 reports or a Home Assistant contact input |
@@ -75,12 +76,22 @@ The integration creates a camera, a connection binary sensor, a resolution senso
 and a local doorbell event entity. The event type is `ring`; its attributes do not
 include the image URL or raw device payload.
 Add the camera to a standard HA camera card. Incoming audio playback depends on
-the browser and HA's stream player. The camera connects on demand for live playback
-or a requested snapshot. Five seconds after the last RTSP consumer disconnects,
+the browser and HA's stream player. The camera connects on demand for playback,
+snapshots or recording. Five seconds after the last RTSP consumer disconnects,
 it releases the monitor. HA can keep its stream open for about 30 seconds after
 you leave the player. Disable camera stream preloading to allow standby. The
 connection sensor is off during standby; the camera remains available to open.
-Video is streamed, not recorded by this integration.
+
+## Record when the doorbell rings
+
+In **ORNO XIRAN Local → Configure**, enable **Record when the doorbell rings**
+and set **Clip duration (seconds)**. Recording is off by default and the default
+duration is 30 seconds. A local ring starts the camera on demand. Home Assistant's
+`camera.record` action saves a timestamped MP4 to its media directory, typically
+`/media`. Open **Media → My media** to view the clips. An SD card is unnecessary.
+
+Home Assistant starts one clip at a time. Additional rings during a recording
+still update the doorbell event entity. Recordings accumulate until you remove them.
 
 ## Local doorbell and opening (0.2 beta)
 

@@ -26,10 +26,13 @@ from .const import (
     CONF_LOCAL_UNLOCK,
     CONF_P2P_PASSWORD,
     CONF_PROTOCOL,
+    CONF_RECORD_DURATION,
+    CONF_RECORD_ON_RING,
     CONF_REGION,
     CONF_UID,
     DEFAULT_AUDIO,
     DEFAULT_PROTOCOL,
+    DEFAULT_RECORD_DURATION,
     DOMAIN,
     GATE_SOURCE_CONTACT,
     GATE_SOURCE_LAN,
@@ -219,6 +222,10 @@ class XiranOptionsFlow(config_entries.OptionsFlow):
                         default=options.get(CONF_AUDIO, self.config_entry.data.get(CONF_AUDIO, DEFAULT_AUDIO)),
                     ): bool,
                     vol.Required(CONF_LOCAL_UNLOCK, default=options.get(CONF_LOCAL_UNLOCK, False)): bool,
+                    vol.Required(CONF_RECORD_ON_RING, default=options.get(CONF_RECORD_ON_RING, False)): bool,
+                    vol.Required(
+                        CONF_RECORD_DURATION, default=options.get(CONF_RECORD_DURATION, DEFAULT_RECORD_DURATION)
+                    ): vol.All(vol.Coerce(int), vol.Range(min=1)),
                     vol.Required(CONF_GATE_ENABLED, default=options.get(CONF_GATE_ENABLED, False)): bool,
                     vol.Required(
                         CONF_GATE_SOURCE, default=options.get(CONF_GATE_SOURCE, default_source)

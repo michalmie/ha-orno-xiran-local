@@ -92,10 +92,13 @@
         "data": {
           "audio": "Odbieraj dźwięk",
           "local_unlock": "Włącz lokalne otwieranie (eksperymentalne, DP 148)",
+          "record_on_ring": "Nagrywaj po naciśnięciu dzwonka",
+          "record_duration": "Długość nagrania (sekundy)",
           "gate_enabled": "Steruj osobną bramą",
           "gate_source": "Sygnał otwarcia bramy"
         },
         "data_description": {
+          "record_on_ring": "Po odebraniu lokalnego zdarzenia dzwonka zapisuje plik MP4 w katalogu multimediów Home Assistant.",
           "gate_source": "Wybierz Brama 2 przez LAN, aby korzystać z lokalnych raportów monitora bez dodatkowego modułu."
         },
         "description": "Otwieranie lokalne jest eksperymentalne i dotyczy przekaźnika DP 148. Pozostaw wyłączone do czasu testu fizycznego przy furtce."

@@ -4,7 +4,7 @@ from homeassistant.const import Platform
 
 DOMAIN = "orno_xiran_local"
 NAME = "ORNO XIRAN Local"
-VERSION = "0.2.0b5"
+VERSION = "0.2.0b6"
 PLATFORMS = [Platform.CAMERA, Platform.BINARY_SENSOR, Platform.SENSOR, Platform.EVENT, Platform.BUTTON]
 CONF_DEVICE_ID = "device_id"
 CONF_LOCAL_KEY = "local_key"
@@ -13,6 +13,8 @@ CONF_UID = "uid"
 CONF_PROTOCOL = "protocol"
 CONF_AUDIO = "audio"
 CONF_LOCAL_UNLOCK = "local_unlock"
+CONF_RECORD_ON_RING = "record_on_ring"
+CONF_RECORD_DURATION = "record_duration"
 CONF_GATE_CLOSED_SENSOR = "gate_closed_sensor"
 CONF_GATE_ENABLED = "gate_enabled"
 CONF_GATE_INPUT = "gate_input"
@@ -27,6 +29,7 @@ CONF_REGION = "region"
 CONF_COUNTRY_CODE = "country_code"
 DEFAULT_PROTOCOL = "3.3"
 DEFAULT_AUDIO = True
+DEFAULT_RECORD_DURATION = 30
 REGIONS = {
     "eu": ("protect-eu.ismartlife.me", "a1.tuyaeu.com"),
     "us": ("protect-us.ismartlife.me", "a1.tuyaus.com"),
